@@ -52,6 +52,9 @@ import { AppDiagnosticHost } from "@/components/app-diagnostic-host";
 import { AppearanceStyleBoundary } from "@/components/appearance-style-boundary";
 import { LeftSidebar } from "@/components/left-sidebar";
 import { WindowSidebarMenuToggle } from "@/components/headers/sidebar-menu-toggle";
+import { SosIsland } from "@/sos/island";
+import { SosShell } from "@/sos/shell";
+import { useSosShellEnabled } from "@/sos/shell-enabled";
 import { DesktopWindowControls } from "@/components/desktop/window-controls";
 import { SidebarModelProvider } from "@/components/sidebar/sidebar-model";
 import { WorkspacePinShortcutHandler } from "@/components/workspace-pin-shortcut-handler";
@@ -409,6 +412,7 @@ function AppContainer({ children, chromeEnabled: chromeEnabledOverride }: AppCon
   }, [settings.theme, updateSettings]);
 
   const isCompactLayout = useIsCompactFormFactor();
+  const sosShellEnabled = useSosShellEnabled();
   useCompactWebViewportZoomLock(isCompactLayout);
   const pathname = usePathname();
   const isWorkspaceRoute = parseHostWorkspaceRouteFromPathname(pathname) !== null;
@@ -507,7 +511,10 @@ function AppContainer({ children, chromeEnabled: chromeEnabledOverride }: AppCon
       <WorkspaceLayoutModePublisher />
       {!isCompactLayout ? (
         <WindowChromeRegion corners={appChromeLayout.sidebarCorners}>
-          {themedSidebarChrome}
+          {/* SOS: island around the sidebar when the WebStorm shell is on */}
+          <SosIsland visible={desktopSidebarVisible} trailingGap>
+            {themedSidebarChrome}
+          </SosIsland>
         </WindowChromeRegion>
       ) : null}
       <WindowLayoutDivisionGap
@@ -519,7 +526,10 @@ function AppContainer({ children, chromeEnabled: chromeEnabledOverride }: AppCon
         <WindowChromeRegion
           corners={isCompactLayout && chromeEnabled ? "both" : appChromeLayout.contentCorners}
         >
-          <View style={flexStyle}>{children}</View>
+          {/* SOS: content island when the WebStorm shell is on (passthrough otherwise) */}
+          <SosIsland grow bare={isWorkspaceRoute}>
+            <View style={flexStyle}>{children}</View>
+          </SosIsland>
         </WindowChromeRegion>
       </WorkspaceExplorerOpenGesture>
     </WindowLayoutSurface>
@@ -529,11 +539,12 @@ function AppContainer({ children, chromeEnabled: chromeEnabledOverride }: AppCon
   // Their tracked styles update in place; web numeric styles still need remounting.
   const surface = (
     <View style={layoutStyles.surfaceFill}>
-      {workspaceChrome}
+      {/* SOS: WebStorm shell (toolbar, tool-window stripes, status bar) */}
+      {sosShellEnabled ? <SosShell>{workspaceChrome}</SosShell> : workspaceChrome}
       <AddHostFlowHost />
       <WorkspaceArchiveShortcutHandler />
       <AppearanceStyleBoundary>
-        {!isCompactLayout && appChromeLayout.sidebarToggleOwner === "window" ? (
+        {!isCompactLayout && !sosShellEnabled && appChromeLayout.sidebarToggleOwner === "window" ? (
           <WindowChromeRegion corners="top-left">
             <WindowChromeSafeArea
               placement="inline"

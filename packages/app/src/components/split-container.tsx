@@ -65,6 +65,7 @@ import {
 import type { WorkspaceTab } from "@/workspace-tabs/model";
 import { recordRenderProfileReasons, RenderProfile } from "@/utils/render-profiler";
 import { isNative } from "@/constants/platform";
+import { useSosPaneIslandStyles } from "@/sos/island";
 
 interface SplitContainerProps {
   layout: WorkspaceLayout;
@@ -248,7 +249,11 @@ export function SplitContainer({
     !focusModeEnabled && explorerPane && !explorerPane.hidden
       ? removeWindowChromeCorner(inheritedWindowChromeCorners, "top-right")
       : inheritedWindowChromeCorners;
-  const mainColumnStyle = styles.mainColumn;
+  // SOS: with the WebStorm shell on, the workspace column is its own island.
+  const sosPaneIslands = useSosPaneIslandStyles();
+  const mainColumnStyle = sosPaneIslands
+    ? [styles.mainColumn, sosPaneIslands.island]
+    : styles.mainColumn;
   const renderRoot = useMemo(() => wrapRootPaneForStableMount(splitRoot.root), [splitRoot.root]);
   const panesShareWorkspaceHeader = hasMultipleVisiblePanes(splitRoot.root);
   const sharedCompactHeader = useMemo(
@@ -263,7 +268,7 @@ export function SplitContainer({
   );
   return (
     <RenderProfile id="SplitContainer">
-      <View style={styles.workspaceShell}>
+      <View style={[styles.workspaceShell, sosPaneIslands?.frame]}>
         <WindowChromeRegion corners={mainColumnWindowChromeCorners}>
           <View style={mainColumnStyle}>
             {panesShareWorkspaceHeader ? (

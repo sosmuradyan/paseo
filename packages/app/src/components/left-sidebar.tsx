@@ -113,6 +113,8 @@ import { openSettingsFromSidebar } from "@/navigation/settings-navigation";
 import { UsageSidebarItem, UsageSidebarRoot, useUsageSummary, useOpenSidebarUsage } from "@/usage";
 import { SidebarAgentListSkeleton } from "./sidebar-agent-list-skeleton";
 import { SidebarCalloutSlot } from "./sidebar-callout-slot";
+import { useSosShellEnabled } from "@/sos/shell-enabled";
+import { SosWorkspacesHeader } from "@/sos/workspaces-header";
 import { SidebarWorkspaceList } from "./sidebar-workspace-list";
 
 type SidebarTheme = ReturnType<typeof useUnistyles>["theme"];
@@ -765,6 +767,7 @@ function DesktopSidebar({
   overlay,
 }: DesktopSidebarProps) {
   const ownsTopLeft = useOwnsWindowChromeCorner("top-left");
+  const sosShell = useSosShellEnabled();
   const hasActiveHostFilter = useSidebarViewStore((state) => state.hostFilters.length > 0);
   const setSidebarWidth = usePanelStore((state) => state.setSidebarWidth);
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
@@ -854,8 +857,9 @@ function DesktopSidebar({
         paddingBottom: insets.bottom,
         paddingLeft: resolveDesktopSidebarInsetLeft({ overlay, safeAreaLeft: insets.left }),
       },
+      sosShell && { borderRightWidth: 0 }, // SOS: the island edge replaces the border
     ],
-    [insetsTop, insets.bottom, insets.left, overlay, divisionLayout],
+    [insetsTop, insets.bottom, insets.left, overlay, divisionLayout, sosShell],
   );
   const inTopBand = useTopBand() !== null;
   // Windows and Linux draw their window controls top-right, so the sidebar has no chrome
@@ -874,35 +878,45 @@ function DesktopSidebar({
     >
       <Animated.View style={desktopSidebarStyle}>
         <View style={desktopSidebarBorderStyle}>
-          <View style={styles.sidebarDragArea}>
-            {showsChromeRow ? (
-              <View style={styles.desktopChromeRow}>
-                <TitlebarDragRegion />
-                {DEV_BUILD_LABEL ? (
-                  <View
-                    pointerEvents="none"
-                    style={styles.devBuildBadge}
-                    testID="dev-build-label"
-                    accessibilityLabel={`Development build: ${DEV_BUILD_LABEL}`}
-                  >
-                    <GitBranch size={12} color={theme.colors.accentForeground} />
-                    <Text numberOfLines={1} ellipsizeMode="tail" style={styles.devBuildBadgeText}>
-                      {DEV_BUILD_LABEL}
-                    </Text>
-                  </View>
-                ) : null}
-              </View>
-            ) : null}
-            {showsDragStrip ? (
-              <View style={styles.desktopDragStrip} testID="sidebar-nav-drag-strip">
-                <TitlebarDragRegion />
-              </View>
-            ) : null}
-          </View>
+          {/* SOS: the WebStorm shell swaps nav rows and footer for a tool-window header */}
+          {sosShell ? (
+            <SosWorkspacesHeader
+              onAddProject={handleOpenProject}
+              onImportSession={handleImportSession}
+              onAddHost={handleAddHost}
+            />
+          ) : null}
+          {sosShell ? null : (
+            <View style={styles.sidebarDragArea}>
+              {showsChromeRow ? (
+                <View style={styles.desktopChromeRow}>
+                  <TitlebarDragRegion />
+                  {DEV_BUILD_LABEL ? (
+                    <View
+                      pointerEvents="none"
+                      style={styles.devBuildBadge}
+                      testID="dev-build-label"
+                      accessibilityLabel={`Development build: ${DEV_BUILD_LABEL}`}
+                    >
+                      <GitBranch size={12} color={theme.colors.accentForeground} />
+                      <Text numberOfLines={1} ellipsizeMode="tail" style={styles.devBuildBadgeText}>
+                        {DEV_BUILD_LABEL}
+                      </Text>
+                    </View>
+                  ) : null}
+                </View>
+              ) : null}
+              {showsDragStrip ? (
+                <View style={styles.desktopDragStrip} testID="sidebar-nav-drag-strip">
+                  <TitlebarDragRegion />
+                </View>
+              ) : null}
+            </View>
+          )}
           {/* The drag overlay stays above this viewport: Electron does not clip
               app-region rects to scroll viewports, so a scrolled-out row would
               still claim its no-drag rect. */}
-          {hasNavRows ? (
+          {!sosShell && hasNavRows ? (
             <SidebarNavScroll closeGestureRef={closeGestureRef} windowContent>
               <SidebarNavRows style={styles.sidebarHeaderGroup} onBeforeNavigate={closeSidebar} />
             </SidebarNavScroll>
@@ -932,7 +946,7 @@ function DesktopSidebar({
                   onWorkspacePress={closeSidebar}
                   parentGestureRef={closeGestureRef}
                   dragGestureHostActive={active}
-                  listHeaderComponent={workspacesSectionHeaderElement}
+                  listHeaderComponent={sosShell ? null : workspacesSectionHeaderElement}
                 />
               )}
               <SidebarSelectionHost active={active} workspaceEntriesByKey={workspaceEntriesByKey} />
@@ -941,14 +955,16 @@ function DesktopSidebar({
 
           <SidebarCalloutSlot />
 
-          <SidebarFooter
-            handleOpenProject={handleOpenProject}
-            handleSettings={handleSettings}
-            labels={labels}
-            handleAddHost={handleAddHost}
-            handleOpenHostSettings={handleOpenHostSettings}
-            onBeforeNavigate={closeSidebar}
-          />
+          {sosShell ? null : (
+            <SidebarFooter
+              handleOpenProject={handleOpenProject}
+              handleSettings={handleSettings}
+              labels={labels}
+              handleAddHost={handleAddHost}
+              handleOpenHostSettings={handleOpenHostSettings}
+              onBeforeNavigate={closeSidebar}
+            />
+          )}
 
           {!overlay && divisionLayout === null ? (
             <SidebarResizeHandle
