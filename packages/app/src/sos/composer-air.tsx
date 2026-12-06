@@ -59,7 +59,11 @@ export function SosComposerFooter({
   return (
     <View style={styles.footer} testID="sos-composer-footer">
       <View style={styles.footerControls}>{controls}</View>
-      {trailing ? <View style={styles.footerTrailing}>{trailing}</View> : null}
+      {trailing ? (
+        <View style={styles.footerTrailing} testID="sos-composer-footer-trailing">
+          {trailing}
+        </View>
+      ) : null}
     </View>
   );
 }

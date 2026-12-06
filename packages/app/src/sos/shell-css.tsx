@@ -74,8 +74,21 @@ ${PROJECT_GROUP}${HAS_CHILD_ROWS} { padding-bottom: 6px !important; }
 [data-sos-shell] [data-testid="message-input-root"] > div:first-child:focus-within {
   border-color: var(--sos-composer-accent) !important;
 }
-[data-sos-shell] [data-testid="message-input-root"] [aria-label="Send message"] {
-  background-color: var(--sos-composer-accent) !important;
+/* Air's idle Send (composer-air.tsx owns the square and its blue): a solid dim square with a
+   faint arrow, not a half-transparent one. The button itself stays unpainted, or its square
+   corners show around the rounded square. */
+[data-sos-shell] [data-testid="message-input-root"] [aria-label="Send message"][aria-disabled="true"] {
+  opacity: 1 !important;
+}
+[data-sos-shell] [data-testid="message-input-root"] [aria-label="Send message"][aria-disabled="true"] > div {
+  background-color: var(--sos-inline) !important;
+}
+[data-sos-shell] [data-testid="message-input-root"] [aria-label="Send message"][aria-disabled="true"] svg [stroke]:not([stroke="none"]) {
+  stroke: var(--sos-faint);
+}
+/* Voice mode stays, drawn flat like Air's footer icons instead of a filled disc. */
+[data-sos-shell] [data-testid="sos-composer-footer-trailing"] [role="button"] > div {
+  background-color: transparent !important;
 }
 
 /* Your messages: one full-width filled block, no border; long ones fold (message.tsx). */
@@ -171,6 +184,8 @@ function ShellCssVarsWriter({ surface, border, accent, foreground, muted }: Shel
     root.setProperty("--sos-accent", accent);
     root.setProperty("--sos-composer-accent", COMPOSER_ACCENT_BY_ACCENT[accent] ?? accent);
     root.setProperty("--sos-muted", muted);
+    // Air's idle Send arrow (#606268): about a third of the way from the island to the text.
+    root.setProperty("--sos-faint", mixHex(surface, foreground, 0.36));
     root.setProperty("--sos-scroll-thumb", mixHex(surface, foreground, 0.16));
   }, [accent, border, foreground, muted, surface]);
   return null;

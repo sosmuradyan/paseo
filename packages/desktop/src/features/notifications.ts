@@ -2,6 +2,7 @@ import path from "node:path";
 import { existsSync } from "node:fs";
 import { app, BrowserWindow, Notification, ipcMain, nativeImage } from "electron";
 import { getDesktopSettingsStore } from "../settings/desktop-settings-electron.js";
+import { playAirSound } from "../sos/air-sounds.js";
 
 interface NotificationInput {
   title?: unknown;
@@ -97,11 +98,15 @@ export function registerNotificationHandlers(): void {
     const data = toRecord(rawInput?.data);
     const icon = getNotificationIcon();
     const settings = await getDesktopSettingsStore().get();
+    // SOS: JetBrains Air's sound for the reason (finished, error, permission) replaces the default.
+    const playedAirSound =
+      settings.notifications.playSound &&
+      (await playAirSound(data?.reason, path.join(app.getPath("userData"), "air-sounds")));
     const notification = new Notification({
       title,
       ...(body ? { body } : {}),
       ...(icon ? { icon } : {}),
-      silent: !settings.notifications.playSound,
+      silent: !settings.notifications.playSound || playedAirSound,
     });
 
     activeNotifications.add(notification);

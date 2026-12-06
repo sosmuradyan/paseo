@@ -94,6 +94,20 @@ workspace "+N −M" counts move from the pill over the composer to a toolbar "Ch
   `panels/agent-tracks.tsx` (diff pill hidden), `sos/toolbar.tsx` (`ChangesWidget`).
 - Watch: MessageInput toolbar and primary action, control presentation and density, agent
   tracks, `useVisibleWorkspaceDiffStat`, `openComposerChanges`.
+- Idle Send and voice mode are styled in `sos/shell-css.tsx`: the idle Send is a solid dim square
+  with a faint arrow (Air #212326 / #606268); voice mode stays, drawn flat in the footer
+  (`sos-composer-footer-trailing`). Keep every Paseo control (mic, voice mode); see `CLAUDE.md`.
+- Drop when: never.
+
+## 7. JetBrains Air notification sounds (macOS desktop)
+
+`packages/desktop/src/sos/air-sounds.ts`: finished, failed and needs-permission notifications play
+Air's `airTaskComplete`, `airTaskError` and `airInputRequired`, read at runtime from the Air plugin
+of an installed JetBrains IDE and cached in userData (never committed). No IDE: default sound.
+
+- Upstream hooks: `packages/desktop/src/features/notifications.ts` (`playAirSound`, `silent`).
+- Watch: the notification IPC handler, `data.reason` in `agent-attention-notification.ts`, the
+  Air plugin jar path.
 - Drop when: never.
 
 ## 6. Fork rule in CLAUDE.md: keep every Paseo feature
