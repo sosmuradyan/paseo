@@ -19,6 +19,21 @@ This checkout is Sos's fork ("Paseo Sos"). Its `sos` changes restyle Paseo to lo
   surface must still show in the fork.
 - Removing a Paseo feature needs Sos's explicit request for that feature by name.
 
+### Sos fork: finish every change without asking
+
+A request to implement, fix or change something in the fork is authorization for the whole
+delivery. Do not stop at a local commit and do not ask "push?" or "rebuild?":
+
+1. Implement, then run typecheck, lint and the tests for the files you touched.
+2. Commit, merge into `sos` (Sos's main branch for the fork), `git push origin sos`.
+3. If the change touches app or desktop code, rebuild and reinstall "Paseo Sos" as in
+   `.agents/skills/sos-upstream-sync/SKILL.md` step 5, then check the change in the installed app.
+   Docs, rules and skills need no rebuild.
+4. Delete merged branches and worktrees.
+
+Still ask first for a force push of `sos`, and never touch `/Applications/Paseo.app` or restart the
+daemon on port 6767.
+
 ## Repository map
 
 This is an npm workspace monorepo:

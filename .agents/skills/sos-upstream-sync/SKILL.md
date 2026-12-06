@@ -80,4 +80,4 @@ Show Sos the table of decisions before rebasing when anything is Drop or Ask.
 5. Report: target tag, kept / adapted / dropped entries, build and install result.
 
 Outside syncs, the same rule holds for every fork change: commit, merge into `sos`, push, and
-clean up branches and worktrees without asking (see `CLAUDE.local.md`).
+clean up branches and worktrees without asking (see "Sos fork: finish every change without asking" in `CLAUDE.md`).
