@@ -3,7 +3,8 @@
 Base tag: `v0.19.2`
 
 v0.19.2 sync (2026-12-06): ported as one diff instead of a rebase (every hooked file had been
-rewritten upstream). Kept 1 and 2; dropped 3, see below.
+rewritten upstream). Kept 1 and 2. Same day: the `paseo-sos` plugin folded into the fork (3, 4)
+and the Air composer added (5).
 
 Every Sos change, the upstream files it hooks, and when to drop it. Update this file in the same
 commit as the change. "Drop when" names the upstream feature that would replace ours.
@@ -49,17 +50,48 @@ Code in `packages/app/src/sos/`. Switched on by `sos/shell-enabled.ts` (Electron
   `workspace-tabs-row`; also `data-paseo-markdown-tag="code"`.
 - Watch: sidebar, workspace header, tabs row, split container, window chrome, explorer sidebar.
 
-## 3. Chat polish — dropped at v0.19.2
+## 3. JetBrains Air chat, built in
 
-The `paseo-sos` plugin now draws chat in the JetBrains Air style (user messages, tool calls,
-thinking, plans, errors) through timeline renderers, and upstream ships a Content width setting
-(Settings → Appearance), so the fork no longer patches `message.tsx`, `tool-call-details.tsx`,
-`agent-stream/view.tsx`, `markdown-styles.ts` or `MAX_CONTENT_WIDTH`. The inline-code rule in
-`sos/shell-css.tsx` stays.
+The chat draws like JetBrains Air: agent steps as flat one-line rows that open to output or a
+two-gutter diff, prompts as full-width cards, the task list as a "Plan" checklist, errors as one
+red line. Code in `packages/app/src/sos/air/`, moved from the retired `paseo-sos` plugin. It runs
+through upstream's plugin registry as the built-in plugin `sos-air` (no daemon install, no
+execution approval); the daemon catalog's old `sos` entry is ignored.
 
-## 4. JetBrains Islands themes (separate repo)
+- Upstream hooks: `plugins/registry.ts` (`withSosBuiltinPlugins`, approval bypass, setup passed
+  to the evaluator), `plugins/evaluate.ts` (`builtinSetup` parameter skips bundle evaluation).
+- File links open in a JetBrains IDE through upstream's desktop editor bridge
+  (`sos/air/open-in-ide.ts`, `workspace/desktop-open-targets`).
+- Watch: `PluginClientContext` timeline transformer and renderer API, tool-call `detail` types,
+  `runPluginClientBundle` signature, registry `installCatalog` / `installPlugin`.
+- Drop when: never; upstream will not ship the Air look. Drop a row type upstream draws the Air
+  way itself.
 
-`~/Documents/Code/personal/paseo-sos` plugin, `client.addTheme` with Islands Dark and Light.
+## 4. JetBrains themes, Air Dark by default
 
-- Watch: `packages/plugin` client API, `docs/plugins.md` theme section, `requirements.paseo`.
-- Drop when: upstream ships the JetBrains Islands themes itself.
+`sos/themes.ts` (Air, Islands, JetBrains, Darcula, IntelliJ Light, High Contrast) are built-in
+options in the theme catalog with the old plugin ids (`sos/theme/<id>`), so they exist before any
+daemon connects. `sos/theme-default.ts` makes "auto" and a missing pick resolve to Air Dark. The
+Electron window starts `#26282C` with `nativeTheme.themeSource = "dark"`.
+
+- Upstream hooks: `plugins/themes/index.ts` (`getSosThemeOptions`, white text on accent for dark
+  themes), `appearance/provider.tsx` (`resolveSosTheme`), desktop
+  `window/window-manager.ts` (`resolveSystemWindowTheme`, `getWindowBackgroundColor`).
+- Watch: theme catalog, `PluginThemeOption`, appearance provider, desktop window creation.
+- Drop when: never.
+
+## 5. JetBrains Air composer (Electron desktop only)
+
+`sos/composer-air.tsx`. The box is flat with a 1px border that turns Air blue while typing; inside
+it only `+`, the context ring, mic and a square Send (dim when empty). Model, effort and mode sit
+under the box as plain text without carets or icons; realtime voice moves there too. The
+workspace "+N −M" counts move from the pill over the composer to a toolbar "Changes" widget.
+
+- Upstream hooks: `composer/input/input.tsx` (`useSosAirComposer`, `sosSendStandsIn`,
+  `sosBoxStyles`, `sosToolbarControls`, `SosComposerFooter`, `sosDiscStyle` on
+  `SendButtonTooltip`), `composer/agent-controls/index.tsx` (`sosAirPresentation`),
+  `composer/agent-controls/control.tsx` (no glyph on labelled controls),
+  `panels/agent-tracks.tsx` (diff pill hidden), `sos/toolbar.tsx` (`ChangesWidget`).
+- Watch: MessageInput toolbar and primary action, control presentation and density, agent
+  tracks, `useVisibleWorkspaceDiffStat`, `openComposerChanges`.
+- Drop when: never.

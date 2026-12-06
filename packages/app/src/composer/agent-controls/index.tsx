@@ -1,3 +1,4 @@
+import { sosAirPresentation, useSosAirComposer } from "@/sos/composer-air";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { router } from "expo-router";
@@ -533,7 +534,12 @@ function ControlledAgentControls({
     }),
     [canSelectModel, canSelectThinking, featureControls, fontScale, modeControl, pluginItemsWidth],
   );
-  const presentation = useMemo(() => resolveComposerControlPresentation(density), [density]);
+  // SOS: Air shows model, effort and mode as plain text, without carets.
+  const sosAir = useSosAirComposer();
+  const presentation = useMemo(
+    () => sosAirPresentation(resolveComposerControlPresentation(density), sosAir),
+    [density, sosAir],
+  );
   const layoutContextValue = useMemo(
     () => ({
       glyphs: toolbarGeometry.glyphs,

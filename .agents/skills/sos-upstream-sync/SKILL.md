@@ -32,8 +32,9 @@ Stable tags only (`vX.Y.Z`), unless Sos asks for a beta.
 4. For each `shell-css.tsx` selector, check the `data-testid` still exists in the target:
    `git grep -n '<testid>' <target> -- packages/app/src`. A missing test ID means the CSS rule
    stops matching silently.
-5. If `packages/plugin` or `docs/plugins.md` changed, check the `paseo-sos` plugin
-   (`~/Documents/Code/personal/paseo-sos`) still matches the `addTheme` contract.
+5. If `packages/plugin` or `packages/app/src/plugins` changed, check the built-in Air chat
+   (`packages/app/src/sos/air`, ledger entry 3) still matches the timeline transformer and
+   renderer contract, and the registry hooks still apply.
 
 ## 3. Decide per ledger entry
 

@@ -39,12 +39,15 @@ export function readWindowTheme(input: unknown): WindowTheme | null {
   return null;
 }
 
+// SOS: Paseo Sos opens in Air Dark, so the window starts dark (no white flash before the
+// renderer paints) whatever the macOS appearance is. The color is Air Dark's frame.
 export function resolveSystemWindowTheme(): WindowTheme {
-  return nativeTheme.shouldUseDarkColors ? "dark" : "light";
+  nativeTheme.themeSource = "dark";
+  return "dark";
 }
 
 export function getWindowBackgroundColor(theme: WindowTheme): string {
-  return theme === "dark" ? "#181B1A" : "#ffffff";
+  return theme === "dark" ? "#26282C" : "#ffffff";
 }
 
 export function getMainWindowChromeOptions(input: {

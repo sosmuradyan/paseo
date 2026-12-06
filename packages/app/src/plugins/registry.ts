@@ -12,6 +12,9 @@ import { createPluginSubscribe } from "./subscriptions";
 import { runPluginClientBundle } from "./evaluate";
 import { pluginExecutionApprovals } from "./execution-approval";
 import type { InstalledPlugin } from "./types";
+import { SOS_BUILTIN_PLUGINS, withSosBuiltinPlugins } from "@/sos/builtin-plugins";
+
+type BuiltinSetup = NonNullable<Parameters<typeof runPluginClientBundle>[4]>;
 
 type CatalogPlugin = Awaited<ReturnType<DaemonClient["getPluginCatalog"]>>[number];
 export type PluginCatalogStatus = "loading" | "ready" | "error";
@@ -37,6 +40,11 @@ export class PluginRegistry {
        * exercise unrelated registry mechanics.
        */
       isExecutionApproved: ((serverId: string, pluginId: string) => boolean) | null;
+      /** SOS: plugin code built into the app, installed on every host. */
+      builtins?: {
+        setups: ReadonlyMap<string, BuiltinSetup>;
+        withBuiltins: <T extends CatalogPlugin>(catalog: T[]) => T[];
+      };
     },
   ) {}
 
@@ -50,6 +58,7 @@ export class PluginRegistry {
   }
 
   private isAllowed(serverId: string, pluginId: string): boolean {
+    if (this.dependencies.builtins?.setups.has(pluginId)) return true;
     return this.dependencies.isExecutionApproved === null
       ? true
       : this.dependencies.isExecutionApproved(serverId, pluginId);
@@ -85,6 +94,7 @@ export class PluginRegistry {
       audio: Pick<AudioEngine, "play">;
     },
   ): boolean {
+    catalog = this.dependencies.builtins?.withBuiltins(catalog) ?? catalog;
     const previous = this.byHost.get(serverId) ?? [];
     const previousErrors = this.hostEvaluationErrors(serverId);
     // Installations call the client they were created with, so a new client replaces them all.
@@ -253,6 +263,7 @@ export class PluginRegistry {
         entry.clientBundle,
         runtime,
         () => this.publish(),
+        this.dependencies.builtins?.setups.get(entry.id),
       );
       Object.assign(installation, evaluated);
       const paseo = installation.paseo;
@@ -328,6 +339,7 @@ export const pluginRegistry = new PluginRegistry({
   createRuntime: createPluginClientRuntime,
   isExecutionApproved: (serverId, pluginId) =>
     pluginExecutionApprovals.isApproved(serverId, pluginId),
+  builtins: { setups: SOS_BUILTIN_PLUGINS, withBuiltins: withSosBuiltinPlugins },
 });
 
 export function useInstalledPlugins(): InstalledPlugin[] {

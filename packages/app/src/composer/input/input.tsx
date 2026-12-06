@@ -1,3 +1,11 @@
+import {
+  SosComposerFooter,
+  sosBoxStyles,
+  sosSendDiscStyle,
+  sosSendStandsIn,
+  sosToolbarControls,
+  useSosAirComposer,
+} from "@/sos/composer-air";
 import { useKeyboardFocusSurface } from "@/keyboard";
 import type { SendShortcut } from "@/hooks/use-settings";
 import {
@@ -889,7 +897,10 @@ function SendButtonTooltip({
   glyph,
   sendKeys,
   sendTooltipLabel,
+  sosDiscStyle,
 }: {
+  /** SOS: Air's square Send instead of the round disc. */
+  sosDiscStyle?: object;
   shouldShow: boolean;
   canPressLoadingButton: boolean;
   onSubmitLoadingPress: (() => void) | undefined;
@@ -920,7 +931,9 @@ function SendButtonTooltip({
         testID={submitButtonTestID}
         style={sendButtonCombinedStyle}
       >
-        <View style={submitLabel ? styles.sendButtonDiscLabeled : styles.sendButtonDisc}>
+        <View
+          style={[submitLabel ? styles.sendButtonDiscLabeled : styles.sendButtonDisc, sosDiscStyle]}
+        >
           <SendButtonContent
             isSubmitLoading={isSubmitLoading}
             submitIcon={submitIcon}
@@ -1378,6 +1391,8 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
     const { isPaneFocused } = useComposerKeyboardScope();
     const mode = resolveComposerInputMode(inputMode);
     const { t } = useTranslation();
+    // SOS: JetBrains Air composer layout on the desktop shell.
+    const sosAir = useSosAirComposer();
     const isCompact = useIsCompactFormFactor();
     const { height: windowHeight } = useWindowDimensions();
     const editingSession = useComposerEditingSession(inputMode, props.editingSession);
@@ -2072,6 +2087,7 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
         Platform.OS !== "ios" && isCompact && !isFullscreen && styles.inputWrapperCompact,
         readOnly && styles.inputWrapperReadOnly,
         showFocusBorder && styles.inputWrapperFocused,
+        ...sosBoxStyles(sosAir, showFocusBorder),
         inputWrapperStyle,
         { opacity: surfacePresentation.input.opacity },
       ],
@@ -2081,6 +2097,7 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
         isFullscreen,
         readOnly,
         showFocusBorder,
+        sosAir,
         surfacePresentation.input.opacity,
       ],
     );
@@ -2107,7 +2124,7 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
     // Fullscreen always shows Send; without content it is disabled, and looks it.
     // With nothing to send and no voice mode, a disabled Send holds the trailing disc so the row
     // does not shift when typing starts.
-    const sendStandsIn = isFullscreen || primaryActionKind === "none";
+    const sendStandsIn = isFullscreen || sosSendStandsIn(primaryActionKind, sosAir);
     const presentedActionKind: PrimaryActionKind = sendStandsIn ? "send" : primaryActionKind;
     const isPresentedSendDisabled = resolvePresentationSendDisabled({
       standsIn: sendStandsIn,
@@ -2176,9 +2193,11 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
           glyph={toolbarGlyph}
           sendKeys={resolveSendKeys(sendShortcut)}
           sendTooltipLabel={sendTooltipLabel}
+          sosDiscStyle={sosSendDiscStyle(sosAir, isPresentedSendDisabled)}
         />
       ),
       [
+        sosAir,
         presentedActionKind,
         activeActionContent,
         voiceModeContent,
@@ -2307,7 +2326,7 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
                   addAttachmentLabel={t("composer.input.addAttachment")}
                 />
               )}
-              {leftContent}
+              {sosToolbarControls(sosAir, leftContent)}
             </View>
 
             {/* Right: dictation, then the trailing action (voice mode, send or stop) */}
@@ -2343,6 +2362,7 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
         attachmentMenuItems,
         t,
         leftContent,
+        sosAir,
         beforeVoiceContent,
         mode.showVoice,
         showOverlay,
@@ -2445,6 +2465,12 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
           )}
           onEnter={enterFullscreen}
           overlay={voiceOverlay}
+        />
+        <SosComposerFooter
+          enabled={sosAir}
+          hidden={isFullscreen}
+          controls={leftContent}
+          trailing={voiceModeContent}
         />
       </View>
     );

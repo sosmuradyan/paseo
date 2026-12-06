@@ -19,6 +19,7 @@ import {
   usePluginThemeCatalog,
   type PluginThemeOption,
 } from "@/plugins/themes";
+import { resolveSosTheme } from "@/sos/theme-default";
 import { PLUGIN_THEME_NAMES, PLUGIN_THEME_PREFERENCE, THEME_TO_UNISTYLES } from "@/styles/theme";
 import { applyAppearance } from "./apply";
 import { AppearanceSystemBars } from "./system-bars";
@@ -60,10 +61,11 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
   const { settings, updateSettings, isLoading } = useAppSettings();
   const [hasAppliedAppearance, setHasAppliedAppearance] = useState(false);
   const options = usePluginThemeCatalog();
-  const selected = useMemo(() => {
-    if (settings.theme !== PLUGIN_THEME_PREFERENCE) return null;
-    return options.find((option) => option.id === settings.pluginThemeId) ?? null;
-  }, [options, settings.pluginThemeId, settings.theme]);
+  // SOS: Paseo Sos opens in Air Dark unless a theme was picked explicitly.
+  const selected = useMemo(
+    () => resolveSosTheme(options, settings.theme, settings.pluginThemeId),
+    [options, settings.pluginThemeId, settings.theme],
+  );
 
   const contentMaxWidth = resolveContentMaxWidth(settings);
   useEffect(() => {

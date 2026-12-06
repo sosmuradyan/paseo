@@ -25,6 +25,7 @@ import {
   rememberPluginContributionHost,
 } from "../contribution-host";
 import { useInstalledPlugins } from "../registry";
+import { SOS_THEMES } from "@/sos/themes";
 import type { InstalledPlugin } from "../types";
 
 const contributionSchema: z.ZodType<PluginThemeContribution> = z.strictObject({
@@ -202,6 +203,26 @@ function supportedThemeHosts(support: ReadonlyMap<string, boolean>): Set<string>
   return serverIds;
 }
 
+// SOS: the JetBrains themes ship inside Paseo Sos, so they exist before any daemon connects.
+// Their ids match the retired paseo-sos plugin's, so a saved choice keeps working.
+export const SOS_THEME_SERVER_ID = "sos-builtin";
+let sosThemeOptions: PluginThemeOption[] | null = null;
+/** JetBrains draws white text and icons on blue buttons in its dark themes. */
+function withSosAccentText(theme: Theme): Theme {
+  if (theme.colorScheme !== "dark") return theme;
+  return { ...theme, colors: { ...theme.colors, accentForeground: "#FFFFFF" } };
+}
+export function getSosThemeOptions(): PluginThemeOption[] {
+  sosThemeOptions ??= SOS_THEMES.map((contribution) => ({
+    id: `sos/theme/${contribution.id}`,
+    serverId: SOS_THEME_SERVER_ID,
+    name: contribution.name,
+    swatch: contribution.colors.background,
+    theme: withSosAccentText(buildPluginTheme(contribution)),
+  }));
+  return sosThemeOptions;
+}
+
 export function usePluginThemeCatalog(): PluginThemeOption[] {
   const plugins = useInstalledPlugins();
   const serverIds = useMemo(
@@ -210,8 +231,10 @@ export function usePluginThemeCatalog(): PluginThemeOption[] {
   );
   // COMPAT(pluginThemes): added in v0.5.0, remove gate after 2027-08-20.
   const support = useHostFeatureMap(serverIds, "pluginThemes");
-  return useMemo(
-    () => collectPluginThemes(plugins, supportedThemeHosts(support)),
-    [plugins, support],
-  );
+  return useMemo(() => {
+    const builtIn = getSosThemeOptions();
+    const ids = new Set(builtIn.map((option) => option.id));
+    const contributed = collectPluginThemes(plugins, supportedThemeHosts(support));
+    return [...builtIn, ...contributed.filter((option) => !ids.has(option.id))];
+  }, [plugins, support]);
 }

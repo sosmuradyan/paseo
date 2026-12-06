@@ -1,9 +1,14 @@
 import { router } from "expo-router";
-import { ChevronDown, GitBranch, Plus, Search, Settings } from "lucide-react-native";
+import { ChevronDown, GitBranch, GitCompare, Plus, Search, Settings } from "lucide-react-native";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
 import { BranchSwitcher } from "@/components/branch-switcher";
+import { DiffStat } from "@/components/diff-stat";
+import { useVisibleWorkspaceDiffStat } from "@/composer/workspace-diff-stat";
+import { useSettings } from "@/hooks/use-settings";
+import { buildWorkspaceTabPersistenceKey } from "@/workspace-tabs/model";
+import { openComposerChanges } from "@/workspace-tabs/open-supporting-view";
 import { TitlebarDragRegion } from "@/components/desktop/titlebar-drag-region";
 import { ProjectIconView } from "@/components/project-icon-view";
 import { Combobox, ComboboxItem, type ComboboxProps } from "@/components/ui/combobox";
@@ -30,6 +35,7 @@ const ThemedSettings = withUnistyles(Settings);
 const ThemedPlus = withUnistyles(Plus);
 const ThemedChevronDown = withUnistyles(ChevronDown);
 const ThemedGitBranch = withUnistyles(GitBranch);
+const ThemedGitCompare = withUnistyles(GitCompare);
 const mutedIcon = (theme: Theme) => ({ color: theme.colors.foregroundMuted });
 const foregroundIcon = (theme: Theme) => ({ color: theme.colors.foreground });
 
@@ -57,6 +63,7 @@ export function SosToolbar() {
             workspaceId={selection.workspaceId}
             cwd={workspace.workspaceDirectory}
           />
+          <ChangesWidget serverId={selection.serverId} workspaceId={selection.workspaceId} />
         </>
       ) : null}
       <View style={styles.spacer} pointerEvents="none" />
@@ -240,6 +247,35 @@ function BranchWidget({
         testID="sos-toolbar-branch-switcher"
       />
     </View>
+  );
+}
+
+/**
+ * Air's "Review Code +94 −0" button in the session header: the workspace's uncommitted line
+ * counts, opening the Changes tab. Upstream draws the same counts as a pill over the composer.
+ */
+function ChangesWidget({ serverId, workspaceId }: { serverId: string; workspaceId: string }) {
+  const diffStat = useVisibleWorkspaceDiffStat(serverId, workspaceId);
+  const openInSidePane = useSettings((settings) => settings.openInSidePane);
+  const handlePress = useCallback(() => {
+    openComposerChanges({
+      isCompact: false,
+      workspaceKey: buildWorkspaceTabPersistenceKey({ serverId, workspaceId }),
+      preferences: openInSidePane,
+    });
+  }, [openInSidePane, serverId, workspaceId]);
+  if (!diffStat) return null;
+  return (
+    <Pressable
+      accessibilityLabel="Review changes"
+      onPress={handlePress}
+      style={widgetStyle}
+      testID="sos-toolbar-changes"
+    >
+      <ThemedGitCompare size={14} uniProps={mutedIcon} />
+      <Text style={styles.widgetText}>Changes</Text>
+      <DiffStat additions={diffStat.additions} deletions={diffStat.deletions} />
+    </Pressable>
   );
 }
 

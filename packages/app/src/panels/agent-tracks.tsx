@@ -7,6 +7,7 @@ import { ComposerTrackBar } from "@/composer/tracks";
 import { useIsCompactFormFactor } from "@/constants/layout";
 import { usePaneContext } from "@/panels/pane-context";
 import { useSettings } from "@/hooks/use-settings";
+import { useSosShellEnabled } from "@/sos/shell-enabled";
 import { PluginComposerPills } from "@/plugins";
 import { useSessionStore } from "@/stores/session-store";
 import {
@@ -62,6 +63,7 @@ export const AgentTracks = memo(function AgentTracks({
     [serverId, agentId],
   );
   const isCompact = useIsCompactFormFactor();
+  const sosShell = useSosShellEnabled();
   const openInSidePane = useSettings((settings) => settings.openInSidePane);
   const workspaceKey = buildWorkspaceTabPersistenceKey({ serverId, workspaceId });
   const canDetachSubagents = useSessionStore(
@@ -141,11 +143,14 @@ export const AgentTracks = memo(function AgentTracks({
         agentId={agentId}
         compact={isCompact}
       />
-      <WorkspaceDiffStatPill
-        serverId={serverId}
-        workspaceId={workspaceId}
-        onPress={handleOpenChanges}
-      />
+      {/* SOS: the desktop shell shows the counts in the toolbar, like Air's session header. */}
+      {sosShell ? null : (
+        <WorkspaceDiffStatPill
+          serverId={serverId}
+          workspaceId={workspaceId}
+          onPress={handleOpenChanges}
+        />
+      )}
     </ComposerTrackBar>
   );
 });

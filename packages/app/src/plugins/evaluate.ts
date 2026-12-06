@@ -153,6 +153,8 @@ export function runPluginClientBundle(
   bundle: string,
   runtime: PluginClientRuntime,
   onChange: () => void = () => undefined,
+  // SOS: Paseo Sos's built-in plugin code runs as an imported function, not a daemon bundle.
+  builtinSetup?: (client: PluginClientContext) => PluginCleanup,
 ): EvaluatedPlugin {
   const id = installation.pluginId;
   const collector: Omit<EvaluatedPlugin, "id" | "cleanup"> = {
@@ -634,7 +636,9 @@ export function runPluginClientBundle(
     if (name === "zod") return Zod;
     throw new Error(`Module "${name}" is not available in plugin client code`);
   };
-  const factory = evaluatePluginSource(bundle, installation);
+  const factory = builtinSetup
+    ? () => ({ default: builtinSetup })
+    : evaluatePluginSource(bundle, installation);
   if (typeof factory !== "function")
     throw new Error(`Plugin ${id} client bundle is not executable`);
   const exports = factory(runtimeRequire);

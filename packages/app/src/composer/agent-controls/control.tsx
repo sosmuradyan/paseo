@@ -6,6 +6,7 @@ import { toolbarContentSlot, toolbarSlot } from "@/components/ui/control-geometr
 import { useComposerControlLayout } from "@/composer/agent-controls/layout-context";
 import { ComposerToolbarGlyph } from "@/composer/agent-controls/glyph";
 import type { AgentControlIcon } from "@/agent-controls/icons";
+import { useSosAirComposer } from "@/sos/composer-air";
 
 type AgentControlTriggerProps = Omit<
   ComponentProps<typeof ComboboxTrigger>,
@@ -43,6 +44,8 @@ export const AgentControlTrigger = forwardRef<View, AgentControlTriggerProps>(
     ref,
   ) {
     const { glyphs } = useComposerControlLayout();
+    // SOS: Air writes effort and mode as words ("High", "Auto") with no icon in front.
+    const sosAir = useSosAirComposer();
     const glyphRole = showToolbarLabel ? "label" : "icon";
     const glyph = glyphs[glyphRole];
     const isSheet = surface === "sheet";
@@ -60,6 +63,13 @@ export const AgentControlTrigger = forwardRef<View, AgentControlTriggerProps>(
       ],
       [disabled, isSheet, open, showToolbarLabel],
     );
+
+    const toolbarGlyph =
+      sosAir && showToolbarLabel ? null : (
+        <ComposerToolbarGlyph role={glyphRole}>
+          <Icon size={glyph.size} strokeWidth={glyph.strokeWidth} color={resolvedIconColor} />
+        </ComposerToolbarGlyph>
+      );
 
     return (
       <ComboboxTrigger
@@ -80,9 +90,7 @@ export const AgentControlTrigger = forwardRef<View, AgentControlTriggerProps>(
             <Icon size={16} color={resolvedIconColor} />
           </View>
         ) : (
-          <ComposerToolbarGlyph role={glyphRole}>
-            <Icon size={glyph.size} strokeWidth={glyph.strokeWidth} color={resolvedIconColor} />
-          </ComposerToolbarGlyph>
+          toolbarGlyph
         )}
         {isSheet ? (
           <Text style={styles.sheetLabel} numberOfLines={1}>
