@@ -4,6 +4,21 @@ Paseo is a mobile app for monitoring and controlling your local AI coding agents
 
 **Supported agents:** Claude Code, Codex, GitHub Copilot, OpenCode, Pi, Antigravity, and Muse Code.
 
+## Sos fork: never remove a Paseo feature to match JetBrains
+
+This checkout is Sos's fork ("Paseo Sos"). Its `sos` changes restyle Paseo to look like JetBrains
+(WebStorm Islands, JetBrains Air). This is the most important rule for that work:
+
+- **Copy the JetBrains design, never its feature set.** When JetBrains lacks something Paseo has
+  (dictation mic, voice mode, fast mode, feature toggles, any button, menu item or panel), keep it.
+  Restyle it to fit the JetBrains look, or leave it as it is. Never hide, delete or disable it
+  because JetBrains does not have it.
+- Moving a control is fine when the JetBrains layout needs it (for example, voice mode under the
+  composer box). It must stay visible and work the same.
+- Before you finish a design change, compare against upstream: every control upstream shows on that
+  surface must still show in the fork.
+- Removing a Paseo feature needs Sos's explicit request for that feature by name.
+
 ## Repository map
 
 This is an npm workspace monorepo:

@@ -95,3 +95,12 @@ workspace "+N −M" counts move from the pill over the composer to a toolbar "Ch
 - Watch: MessageInput toolbar and primary action, control presentation and density, agent
   tracks, `useVisibleWorkspaceDiffStat`, `openComposerChanges`.
 - Drop when: never.
+
+## 6. Fork rule in CLAUDE.md: keep every Paseo feature
+
+A "Sos fork" section near the top of `CLAUDE.md` (`AGENTS.md` is a symlink to it): copy the
+JetBrains design, never remove a Paseo feature because JetBrains lacks it.
+
+- Upstream hooks: `CLAUDE.md` (the section right after "Supported agents").
+- Watch: upstream rewrites of the top of `CLAUDE.md`; re-add the section if a rebase drops it.
+- Drop when: never.
