@@ -15,8 +15,19 @@ This checkout is Sos's fork ("Paseo Sos"). Its `sos` changes restyle Paseo to lo
   because JetBrains does not have it.
 - Moving a control is fine when the JetBrains layout needs it (for example, voice mode under the
   composer box). It must stay visible and work the same.
-- Before you finish a design change, compare against upstream: every control upstream shows on that
-  surface must still show in the fork.
+- **Restyle Paseo's own component; never swap it for our own.** A replacement (a plugin timeline
+  transformer, a custom row, a new header or sidebar) silently drops everything upstream wires into
+  the original: Rewind, timestamps, attachments, tool-call groups, open-file, settings-driven
+  behavior. Style the upstream component (`sos/shell-css.tsx`, a style hook) so every feature comes
+  along. If a new surface is unavoidable, it must carry every control and behavior of the one it
+  replaces.
+- **Hiding counts as removing.** `sosShell ? null : <UpstreamThing />` is only allowed when the same
+  control, with the same behavior, shows somewhere else in the shell. Name that place in a
+  `// SOS:` comment next to the condition.
+- Before you finish a design change, compare against upstream on that surface: list every control,
+  menu item, row and behavior upstream has there (including plugin-provided items, settings that
+  change it, and fullscreen or narrow layouts), and confirm each one still shows and works in the
+  fork. Check it in the installed app, not just the code.
 - Removing a Paseo feature needs Sos's explicit request for that feature by name.
 
 ### Sos fork: finish every change without asking

@@ -1,10 +1,11 @@
 import { router } from "expo-router";
 import { ChevronDown, GitBranch, GitCompare, Plus, Search, Settings } from "lucide-react-native";
 import { useCallback, useMemo, useRef, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
 import { BranchSwitcher } from "@/components/branch-switcher";
 import { DiffStat } from "@/components/diff-stat";
+import { PressHighlight } from "@/components/ui/press-highlight";
 import { useVisibleWorkspaceDiffStat } from "@/composer/workspace-diff-stat";
 import { useSettings } from "@/hooks/use-settings";
 import { buildWorkspaceTabPersistenceKey } from "@/workspace-tabs/model";
@@ -46,6 +47,7 @@ const foregroundIcon = (theme: Theme) => ({ color: theme.colors.foreground });
  * plugin buttons).
  */
 export function SosToolbar() {
+  const leftSlotRef = useSosHeaderSlotRef("left");
   const rightSlotRef = useSosHeaderSlotRef("right");
   const setCommandCenterOpen = useKeyboardShortcutsStore((state) => state.setCommandCenterOpen);
   const openSearch = useCallback(() => setCommandCenterOpen(true), [setCommandCenterOpen]);
@@ -66,6 +68,8 @@ export function SosToolbar() {
           <ChangesWidget serverId={selection.serverId} workspaceId={selection.workspaceId} />
         </>
       ) : null}
+      {/* The focused workspace's menu: Import agent, Copy path, Copy branch name, Setup. */}
+      <View ref={leftSlotRef} style={styles.rightSlot} />
       <View style={styles.spacer} pointerEvents="none" />
       <AgentStatusWidget />
       <View ref={rightSlotRef} dataSet={TOOLBAR_DATA_SET} style={styles.rightSlot} />
@@ -93,9 +97,9 @@ function IconButton({
   children: React.ReactNode;
 }) {
   return (
-    <Pressable accessibilityLabel={label} onPress={onPress} style={iconButtonStyle}>
+    <PressHighlight accessibilityLabel={label} onPress={onPress} style={iconButtonStyle}>
       {children}
-    </Pressable>
+    </PressHighlight>
   );
 }
 
@@ -151,7 +155,7 @@ function ProjectWidget({ serverId, workspaceId }: { serverId: string; workspaceI
   if (!current) return null;
   return (
     <View ref={anchorRef} collapsable={false}>
-      <Pressable
+      <PressHighlight
         accessibilityLabel={`Project ${current.projectName}`}
         onPress={openSwitcher}
         style={widgetStyle}
@@ -167,7 +171,7 @@ function ProjectWidget({ serverId, workspaceId }: { serverId: string; workspaceI
           {current.projectName}
         </Text>
         <ThemedChevronDown size={14} uniProps={mutedIcon} />
-      </Pressable>
+      </PressHighlight>
       <Combobox
         options={options}
         value={current.viewKey}
@@ -266,7 +270,7 @@ function ChangesWidget({ serverId, workspaceId }: { serverId: string; workspaceI
   }, [openInSidePane, serverId, workspaceId]);
   if (!diffStat) return null;
   return (
-    <Pressable
+    <PressHighlight
       accessibilityLabel="Review changes"
       onPress={handlePress}
       style={widgetStyle}
@@ -275,7 +279,7 @@ function ChangesWidget({ serverId, workspaceId }: { serverId: string; workspaceI
       <ThemedGitCompare size={14} uniProps={mutedIcon} />
       <Text style={styles.widgetText}>Changes</Text>
       <DiffStat additions={diffStat.additions} deletions={diffStat.deletions} />
-    </Pressable>
+    </PressHighlight>
   );
 }
 
@@ -286,10 +290,10 @@ function NewAgentButton() {
     [dispatcher],
   );
   return (
-    <Pressable accessibilityLabel="New agent" onPress={handlePress} style={widgetStyle}>
+    <PressHighlight accessibilityLabel="New agent" onPress={handlePress} style={widgetStyle}>
       <ThemedPlus size={14} uniProps={foregroundIcon} />
       <Text style={styles.widgetText}>New agent</Text>
-    </Pressable>
+    </PressHighlight>
   );
 }
 

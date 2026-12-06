@@ -115,6 +115,7 @@ import { SidebarAgentListSkeleton } from "./sidebar-agent-list-skeleton";
 import { SidebarCalloutSlot } from "./sidebar-callout-slot";
 import { useSosShellEnabled } from "@/sos/shell-enabled";
 import { SosWorkspacesHeader } from "@/sos/workspaces-header";
+import { SosPluginNavRows } from "@/sos/plugin-nav-rows";
 import { SidebarWorkspaceList } from "./sidebar-workspace-list";
 
 type SidebarTheme = ReturnType<typeof useUnistyles>["theme"];
@@ -878,7 +879,7 @@ function DesktopSidebar({
     >
       <Animated.View style={desktopSidebarStyle}>
         <View style={desktopSidebarBorderStyle}>
-          {/* SOS: the WebStorm shell swaps nav rows and footer for a tool-window header */}
+          {/* SOS: the WebStorm shell swaps the nav rows for a tool-window header */}
           {sosShell ? (
             <SosWorkspacesHeader
               onAddProject={handleOpenProject}
@@ -886,6 +887,8 @@ function DesktopSidebar({
               onAddHost={handleAddHost}
             />
           ) : null}
+          {/* SOS: the stripe and toolbar hold the built-in rows; plugin rows stay here. */}
+          {sosShell ? <SosPluginNavRows onBeforeNavigate={closeSidebar} /> : null}
           {sosShell ? null : (
             <View style={styles.sidebarDragArea}>
               {showsChromeRow ? (
@@ -955,16 +958,14 @@ function DesktopSidebar({
 
           <SidebarCalloutSlot />
 
-          {sosShell ? null : (
-            <SidebarFooter
-              handleOpenProject={handleOpenProject}
-              handleSettings={handleSettings}
-              labels={labels}
-              handleAddHost={handleAddHost}
-              handleOpenHostSettings={handleOpenHostSettings}
-              onBeforeNavigate={closeSidebar}
-            />
-          )}
+          <SidebarFooter
+            handleOpenProject={handleOpenProject}
+            handleSettings={handleSettings}
+            labels={labels}
+            handleAddHost={handleAddHost}
+            handleOpenHostSettings={handleOpenHostSettings}
+            onBeforeNavigate={closeSidebar}
+          />
 
           {!overlay && divisionLayout === null ? (
             <SidebarResizeHandle

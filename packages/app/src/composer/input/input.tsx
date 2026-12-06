@@ -2326,7 +2326,7 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
                   addAttachmentLabel={t("composer.input.addAttachment")}
                 />
               )}
-              {sosToolbarControls(sosAir, leftContent)}
+              {sosToolbarControls(sosAir && !isFullscreen, leftContent)}
             </View>
 
             {/* Right: dictation, then the trailing action (voice mode, send or stop) */}

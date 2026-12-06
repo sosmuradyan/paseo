@@ -25,9 +25,12 @@ Runs beside the official Paseo, never updates itself, leaves the daemon to the o
 Code in `packages/app/src/sos/`. Switched on by `sos/shell-enabled.ts` (Electron, not compact).
 
 - Upstream hooks: `app/_layout.tsx` (SosShell, SosIsland), `components/left-sidebar.tsx`
-  (SosWorkspacesHeader replaces nav rows and footer), `components/split-container.tsx` (the
+  (SosWorkspacesHeader replaces the built-in nav rows, which live in the stripe and toolbar;
+  plugin nav rows stay via `sos/plugin-nav-rows.tsx`; upstream's footer with Usage, Hosts,
+  plugin footer rows, Help and Settings stays), `components/split-container.tsx` (the
   workspace column is one island; since v0.19 the Explorer is an ordinary pane inside it), `screens/workspace/workspace-screen.tsx`
-  (SosWorkspaceHeader portals header actions into the toolbar),
+  (SosWorkspaceHeader portals header actions into the toolbar's right slot and the workspace menu,
+  `WorkspaceHeaderMenuDesktop`, into its left slot),
   `screens/workspace/workspace-desktop-tabs-row.tsx` (tab pill styles).
 - Parts:
   - Toolbar (`toolbar.tsx`): project and branch widgets, agent run counts, New agent,
@@ -50,22 +53,18 @@ Code in `packages/app/src/sos/`. Switched on by `sos/shell-enabled.ts` (Electron
   `workspace-tabs-row`; also `data-paseo-markdown-tag="code"`.
 - Watch: sidebar, workspace header, tabs row, split container, window chrome, explorer sidebar.
 
-## 3. JetBrains Air chat, built in
+## 3. Air chat look on Paseo's own rows
 
-The chat draws like JetBrains Air: agent steps as flat one-line rows that open to output or a
-two-gutter diff, prompts as full-width cards, the task list as a "Plan" checklist, errors as one
-red line. Code in `packages/app/src/sos/air/`, moved from the retired `paseo-sos` plugin. It runs
-through upstream's plugin registry as the built-in plugin `sos-air` (no daemon install, no
-execution approval); the daemon catalog's old `sos` entry is ignored.
+Your prompts draw as Air's full-width filled card through `sos/shell-css.tsx` (the
+`user-message` rules); tool calls, thinking, the task list and errors are Paseo's own rows. The
+earlier built-in `sos-air` plugin replaced those rows with timeline transformers and dropped
+Rewind, message time, sender, non-image attachments, tool-call groups, open-file, Speak
+messages, the Expand thinking setting and task activity. It was removed on 2026-12-06 (with its
+`plugins/registry.ts` and `plugins/evaluate.ts` hooks); see the rule in `CLAUDE.md`.
 
-- Upstream hooks: `plugins/registry.ts` (`withSosBuiltinPlugins`, approval bypass, setup passed
-  to the evaluator), `plugins/evaluate.ts` (`builtinSetup` parameter skips bundle evaluation).
-- File links open in a JetBrains IDE through upstream's desktop editor bridge
-  (`sos/air/open-in-ide.ts`, `workspace/desktop-open-targets`).
-- Watch: `PluginClientContext` timeline transformer and renderer API, tool-call `detail` types,
-  `runPluginClientBundle` signature, registry `installCatalog` / `installPlugin`.
-- Drop when: never; upstream will not ship the Air look. Drop a row type upstream draws the Air
-  way itself.
+- Upstream hooks: none beyond `shell-css.tsx` test IDs (`user-message`).
+- Watch: `UserMessage` DOM structure in `components/message.tsx`.
+- Drop when: never. Restyle further only through Paseo's own components.
 
 ## 4. JetBrains themes, Air Dark by default
 

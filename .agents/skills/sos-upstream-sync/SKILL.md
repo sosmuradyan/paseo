@@ -32,9 +32,9 @@ Stable tags only (`vX.Y.Z`), unless Sos asks for a beta.
 4. For each `shell-css.tsx` selector, check the `data-testid` still exists in the target:
    `git grep -n '<testid>' <target> -- packages/app/src`. A missing test ID means the CSS rule
    stops matching silently.
-5. If `packages/plugin` or `packages/app/src/plugins` changed, check the built-in Air chat
-   (`packages/app/src/sos/air`, ledger entry 3) still matches the timeline transformer and
-   renderer contract, and the registry hooks still apply.
+5. For every surface the shell restyles (chat rows, composer, sidebar, workspace header), list
+   what upstream added there between base and target: new buttons, menu items, rows, settings.
+   Each must show in the fork; see the rule in `CLAUDE.md`.
 
 ## 3. Decide per ledger entry
 
@@ -67,7 +67,9 @@ Show Sos the table of decisions before rebasing when anything is Drop or Ask.
    then `rm -rf "/Applications/Paseo Sos.app" && ditto packages/desktop/release/mac-arm64/Paseo.app "/Applications/Paseo Sos.app" && open "/Applications/Paseo Sos.app"`.
    Never touch `/Applications/Paseo.app` or restart the daemon on 6767.
 4. Screenshot the running app (`screencapture -x`) and check the shell: toolbar, left stripe,
-   status bar, tabs, a chat with tool calls, the bell menu.
+   status bar, tabs, a chat with tool calls, the bell menu. Check the features too: hover one of
+   your messages (time, Rewind, Copy), the sidebar footer (Usage, Hosts), the workspace menu in
+   the toolbar, and fullscreen composer controls.
 
 ## 6. Finish
 

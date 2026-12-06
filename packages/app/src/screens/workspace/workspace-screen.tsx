@@ -2987,12 +2987,38 @@ function WorkspaceScreenContent({
       `${WORKSPACE_FLOATING_PANEL_PORTAL_HOST_PREFIX}:${normalizedServerId}:${normalizedWorkspaceId}`,
     [normalizedServerId, normalizedWorkspaceId],
   );
+  // SOS: the shell shows the title bar's workspace menu in the toolbar.
+  const workspaceHeaderMenu = useMemo(
+    () => (
+      <WorkspaceHeaderMenuDesktop
+        currentBranchName={currentBranchName}
+        showWorkspaceSetup={showWorkspaceSetup}
+        importAgentDisabled={!canOpenImportSheet}
+        copyPathDisabled={!workspaceDirectory}
+        onOpenImportSheet={openImportSheet}
+        onCopyWorkspacePath={handleCopyWorkspacePath}
+        onCopyBranchName={handleCopyBranchName}
+        onOpenSetupTab={handleOpenSetupTab}
+      />
+    ),
+    [
+      canOpenImportSheet,
+      currentBranchName,
+      handleCopyBranchName,
+      handleCopyWorkspacePath,
+      handleOpenSetupTab,
+      openImportSheet,
+      showWorkspaceSetup,
+      workspaceDirectory,
+    ],
+  );
   const renderWorkspaceScreenHeader = useCallback(
     () =>
       showScreenHeader ? (
         // SOS: with the WebStorm shell on, this header renders inside the main toolbar.
         <SosWorkspaceHeader
           active={isRouteFocused}
+          menu={workspaceHeaderMenu}
           left={
             <>
               <SidebarMenuToggle />
@@ -3023,6 +3049,7 @@ function WorkspaceScreenContent({
       handleCopyWorkspacePath,
       handleOpenSetupTab,
       isRouteFocused,
+      workspaceHeaderMenu,
       headerRight,
       isWorkspaceHeaderLoading,
       normalizedServerId,
