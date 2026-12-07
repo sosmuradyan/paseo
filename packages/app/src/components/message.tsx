@@ -13,6 +13,8 @@ import {
   AttachmentLabel,
   AttachmentThumbnail,
 } from "@/components/attachment-pill";
+import { useSosShellEnabled } from "@/sos/shell-enabled";
+import { SosMessageThumbnail, SosMessageThumbnailPlaceholder } from "@/sos/message-thumbnail";
 import { MarkdownRenderer } from "@/components/markdown/renderer";
 import {
   isRewindableMessage,
@@ -364,12 +366,17 @@ function LocalUserMessageImagePill({
   onOpen,
   accessibilityLabel,
 }: LocalUserMessageImagePillProps) {
+  const sosShell = useSosShellEnabled();
   const handlePress = useCallback(() => {
     onOpen(image);
   }, [onOpen, image]);
   return (
     <AttachmentFrame onPress={handlePress} accessibilityLabel={accessibilityLabel}>
-      <AttachmentThumbnail metadata={image} />
+      {sosShell ? (
+        <SosMessageThumbnail metadata={image} />
+      ) : (
+        <AttachmentThumbnail metadata={image} />
+      )}
     </AttachmentFrame>
   );
 }
@@ -390,6 +397,7 @@ function DaemonUserMessageImagePill({
   accessibilityLabel,
 }: DaemonUserMessageImagePillProps) {
   const resolved = useDaemonUploadedImage({ image, client, serverId });
+  const sosShell = useSosShellEnabled();
   const handlePress = useCallback(() => {
     if (resolved) {
       onOpen(resolved);
@@ -398,13 +406,21 @@ function DaemonUserMessageImagePill({
   if (!resolved) {
     return (
       <AttachmentFrame accessibilityLabel={accessibilityLabel}>
-        <View style={userMessageStylesheet.daemonImagePlaceholder} />
+        {sosShell ? (
+          <SosMessageThumbnailPlaceholder />
+        ) : (
+          <View style={userMessageStylesheet.daemonImagePlaceholder} />
+        )}
       </AttachmentFrame>
     );
   }
   return (
     <AttachmentFrame onPress={handlePress} accessibilityLabel={accessibilityLabel}>
-      <AttachmentThumbnail metadata={resolved} />
+      {sosShell ? (
+        <SosMessageThumbnail metadata={resolved} />
+      ) : (
+        <AttachmentThumbnail metadata={resolved} />
+      )}
     </AttachmentFrame>
   );
 }

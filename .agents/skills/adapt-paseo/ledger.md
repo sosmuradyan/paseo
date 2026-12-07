@@ -124,6 +124,30 @@ a tooltip.
   session store, `useProviderIcon`, indicator motion (`docs/running-indicators.md`).
 - Drop when: never. Add a mark when upstream adds a state.
 
+## 9. Air action row in the sidebar (Electron desktop only)
+
+`sos/workspaces-header.tsx`. Under the "Workspaces" title sits Air's Agent Sessions action row:
+a bordered "+ Workspace ▾" split button (main press = new workspace in the open project when
+the host allows it, same rule as upstream's nav row; the caret menu adds "in another project" and
+"Import session"), a bordered "Project" button (Add project), then display preferences and search
+(command center). The ⋮ menu keeps Add project, Import session and Add host.
+
+- Upstream hooks: `components/left-sidebar.tsx` (`SosWorkspacesHeader` props).
+- Watch: `SidebarNewWorkspaceRow` in `sidebar-nav-rows.tsx` (copy any new routing rule),
+  `buildNewWorkspaceRoute`, `useHostFeature("workspaceMultiplicity")`, `setCommandCenterOpen`.
+- Drop when: never.
+
+## 10. Whole images in sent messages (Electron desktop only)
+
+`sos/message-thumbnail.tsx`. An image you sent shows whole, up to 112 px high and 320 px wide at
+its own aspect ratio, instead of upstream's 48 px cropped square. Clicking still opens the
+lightbox. The composer tray keeps upstream's 48 px pills.
+
+- Upstream hooks: `components/message.tsx` (`sosShell` in `LocalUserMessageImagePill` and
+  `DaemonUserMessageImagePill`).
+- Watch: `AttachmentThumbnail`, `useAttachmentPreviewUrl`, `MessagePreview` height cap (240 px).
+- Drop when: upstream shows sent images whole.
+
 ## 6. Fork rule in CLAUDE.md: keep every Paseo feature
 
 A "Sos fork" section near the top of `CLAUDE.md` (`AGENTS.md` is a symlink to it): copy the
