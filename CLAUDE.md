@@ -38,7 +38,7 @@ delivery. Do not stop at a local commit and do not ask "push?" or "rebuild?":
 1. Implement, then run typecheck, lint and the tests for the files you touched.
 2. Commit, merge into `sos` (Sos's main branch for the fork), `git push origin sos`.
 3. If the change touches app or desktop code, rebuild and reinstall "Paseo Sos" as in
-   `.agents/skills/sos-upstream-sync/SKILL.md` step 5, then check the change in the installed app.
+   `.agents/skills/adapt-paseo/SKILL.md` step 5, then check the change in the installed app.
    Docs, rules and skills need no rebuild.
 4. Delete merged branches and worktrees.
 
