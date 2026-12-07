@@ -6,6 +6,7 @@ import { StyleSheet, withUnistyles } from "react-native-unistyles";
 import { BranchSwitcher } from "@/components/branch-switcher";
 import { DiffStat } from "@/components/diff-stat";
 import { PressHighlight } from "@/components/ui/press-highlight";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useVisibleWorkspaceDiffStat } from "@/composer/workspace-diff-stat";
 import { useSettings } from "@/hooks/use-settings";
 import { buildWorkspaceTabPersistenceKey } from "@/workspace-tabs/model";
@@ -22,6 +23,7 @@ import { buildSettingsRoute } from "@/utils/host-routes";
 import { projectIconPlaceholderLabelFromDisplayName } from "@/utils/project-display-name";
 import { useSosHeaderSlotRef } from "./header-slot";
 import { SOS_TOOLBAR_HEIGHT } from "./metrics";
+import { SosAirStatusGlyph } from "./air-status";
 import { SosNotificationsButton } from "./notifications";
 import { useSosProjectGlow } from "./shell-css";
 import {
@@ -297,39 +299,53 @@ function NewAgentButton() {
   );
 }
 
+// SOS: Air's Agent Sessions counters: input required, in progress, unread. Each count uses the
+// mark its rows show in the sidebar (`air-status.tsx`); a zero stays, dimmed, as in Air. Failed
+// is Paseo's own state, so it joins only while something has failed.
 function AgentStatusWidget() {
   const counts = useSosAgentCounts();
-  if (counts.running === 0 && counts.waiting === 0 && counts.failed === 0) {
-    return null;
-  }
   return (
     <View style={styles.statusWidget}>
-      {counts.running > 0 ? (
-        <View style={styles.statusSegment}>
-          <View style={[styles.dot, styles.dotRunning]} />
-          <Text style={styles.widgetText}>
-            {counts.running === 1 ? "1 agent running" : `${counts.running} agents running`}
-          </Text>
-        </View>
-      ) : null}
-      {counts.waiting > 0 ? (
-        <View style={[styles.statusSegment, counts.running > 0 && styles.statusSegmentDivided]}>
-          <View style={[styles.dot, styles.dotWaiting]} />
-          <Text style={styles.widgetText}>{`${counts.waiting} waiting`}</Text>
-        </View>
-      ) : null}
+      <StatusCounter bucket="needs_input" count={counts.waiting} label="waiting for input" />
+      <StatusCounter bucket="running" count={counts.running} label="in progress" />
+      <StatusCounter bucket="attention" count={counts.unread} label="unread" />
       {counts.failed > 0 ? (
-        <View
-          style={[
-            styles.statusSegment,
-            (counts.running > 0 || counts.waiting > 0) && styles.statusSegmentDivided,
-          ]}
-        >
-          <View style={[styles.dot, styles.dotFailed]} />
-          <Text style={styles.widgetText}>{`${counts.failed} failed`}</Text>
-        </View>
+        <StatusCounter bucket="failed" count={counts.failed} label="failed" />
       ) : null}
     </View>
+  );
+}
+
+function StatusCounter({
+  bucket,
+  count,
+  label,
+}: {
+  bucket: "needs_input" | "running" | "attention" | "failed";
+  count: number;
+  label: string;
+}) {
+  const description = `${count} ${count === 1 ? "agent" : "agents"} ${label}`;
+  return (
+    <Tooltip delayDuration={300}>
+      <TooltipTrigger asChild>
+        <View
+          style={[styles.statusSegment, count === 0 && styles.statusSegmentEmpty]}
+          accessibilityLabel={description}
+          testID={`sos-status-counter-${bucket}`}
+        >
+          {bucket === "running" && count === 0 ? (
+            <View style={styles.idleSpinner} />
+          ) : (
+            <SosAirStatusGlyph bucket={bucket} />
+          )}
+          <Text style={styles.counterText}>{count}</Text>
+        </View>
+      </TooltipTrigger>
+      <TooltipContent side="bottom" align="center" offset={6}>
+        <Text style={styles.tooltipText}>{description}</Text>
+      </TooltipContent>
+    </Tooltip>
   );
 }
 
@@ -402,26 +418,29 @@ const styles = StyleSheet.create((theme) => ({
   statusSegment: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 7,
+    gap: 5,
     height: "100%",
-    paddingHorizontal: 10,
+    paddingHorizontal: 6,
   },
-  statusSegmentDivided: {
-    borderLeftWidth: 1,
-    borderLeftColor: theme.colors.border,
+  statusSegmentEmpty: {
+    opacity: 0.45,
   },
-  dot: {
-    width: 7,
-    height: 7,
+  // A zero "in progress" is a still arc: a turning one would claim something is running.
+  idleSpinner: {
+    width: 12,
+    height: 12,
     borderRadius: theme.borderRadius.full,
+    borderWidth: 1.5,
+    borderColor: theme.colors.foregroundMuted,
+    borderTopColor: "transparent",
   },
-  dotRunning: {
-    backgroundColor: theme.colors.statusDotRunning,
+  tooltipText: {
+    color: theme.colors.popoverForeground,
+    fontSize: theme.fontSize.sm,
   },
-  dotWaiting: {
-    backgroundColor: theme.colors.statusDotWarning,
-  },
-  dotFailed: {
-    backgroundColor: theme.colors.statusDotDanger,
+  counterText: {
+    color: theme.colors.foreground,
+    fontSize: theme.fontSize.base,
+    fontVariant: ["tabular-nums"],
   },
 }));

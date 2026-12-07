@@ -17,13 +17,15 @@ export interface SosAgentCounts {
   running: number;
   waiting: number;
   failed: number;
+  /** Finished work you have not opened yet (the sidebar's "attention" state). */
+  unread: number;
 }
 
 /** Live agents across every host, bucketed the same way the sidebar status dots are. */
 export function useSosAgentCounts(): SosAgentCounts {
   const { agents } = useAggregatedAgents();
   return useMemo(() => {
-    const counts: SosAgentCounts = { running: 0, waiting: 0, failed: 0 };
+    const counts: SosAgentCounts = { running: 0, waiting: 0, failed: 0, unread: 0 };
     for (const agent of agents) {
       const bucket = deriveSidebarStateBucket({
         status: agent.status,
@@ -34,6 +36,7 @@ export function useSosAgentCounts(): SosAgentCounts {
       if (bucket === "running") counts.running += 1;
       else if (bucket === "needs_input") counts.waiting += 1;
       else if (bucket === "failed") counts.failed += 1;
+      else if (bucket === "attention") counts.unread += 1;
     }
     return counts;
   }, [agents]);

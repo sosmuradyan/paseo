@@ -109,6 +109,21 @@ of an installed JetBrains IDE and cached in userData (never committed). No IDE: 
   Air plugin jar path.
 - Drop when: never.
 
+## 8. Air session status marks (Electron desktop only)
+
+`sos/air-status.tsx`, `sos/air-spinner*.ts(x)`. Paseo still decides each workspace's state
+(`deriveAgentStateBucket`: needs_input, failed, running, attention, done); the sidebar row draws
+it with Air's marks: open spinner (running), amber dashed circle (input required), red outlined
+alert (failed), blue dot (unread), the agent's logo muted (idle). The toolbar's run counts become
+Air's Agent Sessions counters (input required, in progress, unread; failed while any), each with
+a tooltip.
+
+- Upstream hooks: `components/sidebar/sidebar-workspace-row-content.tsx` (`sosShell` branch in
+  the leading visual), `sos/use-shell-data.ts` (`unread`), `sos/toolbar.tsx` (`AgentStatusWidget`).
+- Watch: `WorkspaceStatusIndicator`, `SidebarStateBucket` values, `workspaceAgentActivity` in the
+  session store, `useProviderIcon`, indicator motion (`docs/running-indicators.md`).
+- Drop when: never. Add a mark when upstream adds a state.
+
 ## 6. Fork rule in CLAUDE.md: keep every Paseo feature
 
 A "Sos fork" section near the top of `CLAUDE.md` (`AGENTS.md` is a symlink to it): copy the

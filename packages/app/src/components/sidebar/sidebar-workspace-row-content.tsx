@@ -38,6 +38,8 @@ import {
   SidebarWorkspaceArchiveButton,
 } from "@/components/sidebar/sidebar-workspace-menu";
 import { useWorkspaceLabelDefinitions } from "@/workspace-labels";
+import { SosAirWorkspaceStatus } from "@/sos/air-status";
+import { useSosShellEnabled } from "@/sos/shell-enabled";
 
 const needsInputColorMapping = (theme: Theme) => ({
   color: theme.colors.surface0,
@@ -154,6 +156,7 @@ export const SidebarWorkspaceRowContent = memo(function SidebarWorkspaceRowConte
     settings: { workspaceTitleSource },
   } = useAppSettings();
   const workspaceLabel = resolveSidebarWorkspacePrimaryLabel({ workspace, workspaceTitleSource });
+  const sosShell = useSosShellEnabled();
   // The workspace carries label names; their colors live in its host's catalog, so the row is
   // where the two meet — the meta line is handed finished definitions.
   const labels = useWorkspaceLabelDefinitions(workspace.serverId, workspace.labels);
@@ -191,6 +194,19 @@ export const SidebarWorkspaceRowContent = memo(function SidebarWorkspaceRowConte
         loading={isLoading}
         testID={`sidebar-row-project-icon-${workspace.workspaceKey}`}
       />
+    );
+  } else if (sosShell) {
+    // SOS: the same status slot and the same five states, drawn with JetBrains Air's marks.
+    leadingVisual = (
+      <View style={styles.workspaceStatusDot}>
+        <SosAirWorkspaceStatus
+          serverId={workspace.serverId}
+          workspaceId={workspace.workspaceId}
+          bucket={workspace.statusBucket}
+          loading={isLoading}
+          reserveIdleSpace={reserveIdleStatusIndicatorSpace}
+        />
+      </View>
     );
   } else {
     leadingVisual = (
