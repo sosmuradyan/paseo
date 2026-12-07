@@ -1,6 +1,6 @@
 ---
 name: adapt-paseo
-description: Update the Paseo Sos fork (branch `sos`) to the newest Paseo release and adapt it to the JetBrains redesign. Takes every upstream feature; UI features get restyled to the shell, never hidden. Resolves conflicts, builds and installs "Paseo Sos.app". Runs daily on its own (Mac launch agent `com.sos.adapt-paseo`, 07:30) and on demand. Use when Sos says "adapt paseo", "update paseo", "sync paseo", "new paseo version", "paseo released", "upstream sync", "/adapt-paseo" or "/sos-upstream-sync".
+description: Update the Paseo Sos fork (branch `sos`) to the newest Paseo release and adapt it to the JetBrains redesign. Takes every upstream feature; UI features get restyled to the shell, never hidden. Resolves conflicts, builds and installs "Paseo Sos.app". Runs daily on its own (Paseo schedule "Adapt Paseo — daily", 07:30) and on demand. Use when Sos says "adapt paseo", "update paseo", "sync paseo", "new paseo version", "paseo released", "upstream sync", "/adapt-paseo" or "/sos-upstream-sync".
 user-invocable: true
 ---
 
@@ -101,22 +101,19 @@ If any step fails and you cannot fix it: leave `sos` and the installed app as th
 2. Commit the ledger, then `git switch sos && git merge --ff-only adapt-<target> && git push origin sos`.
 3. Delete `adapt-<target>` locally (and on `origin` if you pushed it), remove other branches and
    worktrees merged into `sos`, `git worktree prune`. Ask before deleting anything not merged.
-4. Report, at most 15 plain lines (a scheduled run logs it and shows its first line as a macOS notification): target tag, what upstream
+4. Report, at most 15 plain lines (a scheduled run leaves it in its Paseo agent): target tag, what upstream
    shipped that Sos will see, the Keep/Adapt/Drop table, new UI restyled, build and install
    result, open questions.
 
 ## Daily run
 
-`daily.sh` runs this skill every day at 07:30 through the launch agent `com.sos.adapt-paseo`
-(`com.sos.adapt-paseo.plist` here, installed in `~/Library/LaunchAgents`): Claude Opus 5.5,
-effort medium, `claude -p` with Sos's OAuth login. It must run on the Mac (it builds and installs
-the macOS app), so it is not a Maestro automation: Maestro's runner is the Linux VPS. A sleeping
-Mac runs it on wake.
+A Paseo schedule, "Adapt Paseo — daily" (id `8be3dfdd`), runs this skill every day at 07:30
+Europe/Madrid: a new Claude Opus 5.5 agent, effort medium, in this repo (local, no worktree). It
+runs on the Mac's Paseo daemon, which can build and install the macOS app. Each run stays in the
+sidebar as its own agent; its last message is the report.
 
-- Log: `~/Library/Logs/adapt-paseo.log`.
-- Run now: `launchctl kickstart gui/$(id -u)/com.sos.adapt-paseo`.
-- Pause: `launchctl bootout gui/$(id -u)/com.sos.adapt-paseo`.
-- Change the plist here, then copy it to `~/Library/LaunchAgents` and bootstrap it again.
+- See it, run it now, pause it or change it: Paseo → Schedules, or the Paseo MCP tools
+  `inspect_schedule`, `run_schedule_once`, `pause_schedule`, `update_schedule`.
 
 Outside syncs, the same rule holds for every fork change: commit, merge into `sos`, push, and
 clean up branches and worktrees without asking (see "Sos fork: finish every change without asking"
