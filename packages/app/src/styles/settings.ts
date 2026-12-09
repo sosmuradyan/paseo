@@ -4,6 +4,8 @@ import { mapLayout, SWITCH_HEIGHT } from "@/components/ui/control-geometry";
 export const settingsStyles = StyleSheet.create((theme) => ({
   section: {
     marginBottom: theme.spacing[6],
+    // SOS: class names let sos/shell-css.tsx draw Settings the JetBrains way on desktop.
+    _web: { _classNames: "sos-settings-section" },
   },
   sectionHeader: {
     alignItems: "center",
@@ -28,6 +30,7 @@ export const settingsStyles = StyleSheet.create((theme) => ({
     borderWidth: 1,
     borderColor: theme.colors.border,
     overflow: "hidden",
+    _web: { _classNames: "sos-settings-card" },
   },
   row: {
     flexDirection: "row",
@@ -37,10 +40,12 @@ export const settingsStyles = StyleSheet.create((theme) => ({
     paddingHorizontal: theme.spacing[4],
     // As tall as a row holding a switch, so rows with and without one line up.
     minHeight: mapLayout(SWITCH_HEIGHT, (height) => height + theme.spacing[4] * 2),
+    _web: { _classNames: "sos-settings-row" },
   },
   rowBorder: {
     borderTopWidth: 1,
     borderTopColor: theme.colors.border,
+    _web: { _classNames: "sos-settings-row-border" },
   },
   rowContent: {
     flex: 1,

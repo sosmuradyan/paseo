@@ -87,6 +87,8 @@ const styles = StyleSheet.create((theme) => ({
     gap: theme.spacing[2],
     marginBottom: theme.spacing[3],
     marginLeft: theme.spacing[1],
+    // SOS: sos/shell-css.tsx draws this as a JetBrains titled separator on desktop.
+    _web: { _classNames: "sos-settings-header" },
   },
   // Mirrors the header's marginLeft, so the link's glyph and the title's sit on matching rails.
   link: {

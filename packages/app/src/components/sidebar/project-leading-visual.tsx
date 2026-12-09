@@ -21,6 +21,8 @@ import {
 import { StatusRing } from "@/components/status-ring";
 import { getStatusRingOffset } from "@/components/status-ring/geometry";
 import type { SidebarSurfaceBackdrop } from "@/styles/surface-backdrop";
+import { useSosShellEnabled } from "@/sos/shell-enabled";
+import { SosProjectFolderIcon } from "@/sos/project-folder-icon";
 
 // Every surfaced status shares one badge shell, so the badge never changes size or position
 // between states. Only the thing inside it changes.
@@ -232,6 +234,10 @@ function ProjectIcon({
   placeholderInitial: string;
   projectViewKey: string;
 }) {
+  // SOS: Air's grey folder instead of the colored tile or uploaded icon (Sos asked, 2026-12-09).
+  // The project's own icon still shows in its settings page and the project edit sheet.
+  const sosShell = useSosShellEnabled();
+  if (sosShell) return <SosProjectFolderIcon />;
   return (
     <DensityProjectIconView
       iconDataUri={iconDataUri}

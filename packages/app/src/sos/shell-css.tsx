@@ -24,6 +24,8 @@ const HAS_CHILD_ROWS =
 // JetBrains marks the tool window holding keyboard focus: its stripe button turns solid accent.
 const WORKSPACES_FOCUSED =
   '[data-sos-shell]:has([data-testid="sidebar-project-workspace-list-scroll"]:focus-within)';
+const SETTINGS_NAV = '[data-sos-shell] [data-testid="settings-sidebar"]';
+const SETTINGS_PANE = '[data-sos-shell] [data-testid="settings-detail-pane"]';
 const FOCUSED_STRIPE = `${WORKSPACES_FOCUSED} [data-sos-stripe="workspaces"][data-sos-stripe-active="true"]`;
 
 const RULES = `
@@ -97,13 +99,15 @@ ${PROJECT_GROUP}${HAS_CHILD_ROWS} { padding-bottom: 6px !important; }
   align-items: stretch !important;
 }
 [data-sos-shell] [data-testid="user-message"] > div > div:first-child {
-  background-color: color-mix(in srgb, var(--sos-foreground) 6%, var(--sos-island)) !important;
+  background-color: var(--sos-user-card) !important;
   border-radius: 10px !important;
   padding: 10px 14px !important;
 }
-[data-sos-shell] [data-sos-user-folded] {
-  -webkit-mask-image: linear-gradient(#000 70%, transparent);
-  mask-image: linear-gradient(#000 70%, transparent);
+/* A folded long message ends in upstream's EdgeFade (user-message/index.tsx), painted in
+   surface3. Over the card's own fill that drew a grey band above "Show more"; fade into the
+   card color instead. */
+[data-sos-shell] [data-testid="user-message"] svg stop {
+  stop-color: var(--sos-user-card);
 }
 
 /* Inline code: a quiet box with a hairline edge instead of a heavy grey fill. Code blocks tag
@@ -112,6 +116,71 @@ ${PROJECT_GROUP}${HAS_CHILD_ROWS} { padding-bottom: 6px !important; }
   background-color: color-mix(in srgb, var(--sos-foreground) 7%, var(--sos-island)) !important;
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sos-foreground) 12%, var(--sos-island));
   border-radius: 4px !important;
+}
+
+/* Settings the JetBrains way: a plain tree on the left (no icons, blue selection), and on the
+   right a small breadcrumb title, titled separators instead of section labels, and rows
+   without cards. The class names come from Unistyles "_web._classNames" on upstream's settings
+   styles (styles/settings.ts, settings-section.tsx, page-layout, settings-screen.tsx). Sheets
+   and dialogs that reuse those styles render outside the detail pane and keep the stock look. */
+/* A selected row carries only the selected class (Unistyles keeps the last style's names). */
+${SETTINGS_NAV} :is(.sos-settings-nav-item, .sos-settings-nav-selected) {
+  min-height: 24px !important;
+  padding: 2px 8px 2px 22px !important;
+  border-radius: 4px !important;
+}
+${SETTINGS_NAV} :is(.sos-settings-nav-item, .sos-settings-nav-selected) > svg { display: none; }
+${SETTINGS_NAV} :is(.sos-settings-nav-item, .sos-settings-nav-selected) div[dir="auto"] {
+  color: var(--sos-foreground) !important;
+}
+${SETTINGS_NAV} .sos-settings-nav-selected { background-color: var(--sos-selection) !important; }
+/* Text styles do not take Unistyles class names, so text is reached through its box. */
+${SETTINGS_NAV} [data-sos-settings-nav-group] {
+  color: var(--sos-foreground) !important;
+  font-weight: 600 !important;
+  padding: 4px 8px 2px !important;
+}
+${SETTINGS_PANE} .sos-page-content {
+  align-self: flex-start !important;
+  max-width: 860px !important;
+  padding: 14px 24px 24px !important;
+}
+${SETTINGS_PANE} .sos-page-title-block { margin-bottom: 14px !important; }
+${SETTINGS_PANE} .sos-page-title-block > div:first-child div[dir="auto"] {
+  font-size: 13px !important;
+  font-weight: 600 !important;
+}
+${SETTINGS_PANE} .sos-settings-section { margin-bottom: 20px !important; }
+${SETTINGS_PANE} .sos-settings-header {
+  margin-left: 0 !important;
+  margin-bottom: 4px !important;
+}
+${SETTINGS_PANE} .sos-settings-header > :not(:first-child) { order: 2; }
+${SETTINGS_PANE} .sos-settings-header::after {
+  content: "";
+  order: 1;
+  flex: 1 1 0;
+  height: 1px;
+  background-color: var(--sos-border);
+}
+${SETTINGS_PANE} .sos-settings-header > div:first-child div[dir="auto"] {
+  color: var(--sos-foreground) !important;
+  font-size: 13px !important;
+}
+${SETTINGS_PANE} .sos-settings-card {
+  background-color: transparent !important;
+  border-width: 0 !important;
+  border-radius: 0 !important;
+  overflow: visible !important;
+  padding-left: 18px !important;
+}
+${SETTINGS_PANE} .sos-settings-row-border { border-top-width: 0 !important; }
+${SETTINGS_PANE} .sos-settings-row {
+  padding-top: 6px !important;
+  padding-bottom: 6px !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  min-height: 34px !important;
 }
 
 [data-sos-shell] [data-testid="workspace-tabs-row"] {
@@ -178,6 +247,7 @@ function ShellCssVarsWriter({ surface, border, accent, foreground, muted }: Shel
     root.setProperty("--sos-selection", mixHex(surface, accent, 0.3));
     root.setProperty("--sos-foreground", foreground);
     root.setProperty("--sos-island", surface);
+    root.setProperty("--sos-user-card", `color-mix(in srgb, ${foreground} 6%, ${surface})`);
     // JetBrains editor-bg-inline (#212326): a 3% lift off the island.
     root.setProperty("--sos-inline", mixHex(surface, foreground, 0.03));
     root.setProperty("--sos-border", border);

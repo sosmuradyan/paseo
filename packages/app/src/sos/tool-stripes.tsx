@@ -1,9 +1,11 @@
 import { router, usePathname } from "expo-router";
 import { Blocks, CalendarClock, History, Layers } from "lucide-react-native";
-import { useCallback, useMemo } from "react";
-import { Pressable, View } from "react-native";
+import { useCallback, useEffect, useMemo } from "react";
+import { View } from "react-native";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
 import { SidebarHelpMenu } from "@/components/sidebar/sidebar-help-menu";
+import { PressHighlight } from "@/components/ui/press-highlight";
+import { navigateToLastWorkspace } from "@/stores/navigation-active-workspace-store";
 import { usePanelStore } from "@/stores/panel-store";
 import type { Theme } from "@/styles/theme";
 import {
@@ -54,7 +56,7 @@ function StripeButton({
     [active],
   );
   return (
-    <Pressable
+    <PressHighlight
       accessibilityLabel={label}
       accessibilityState={accessibilityState}
       dataSet={dataSet}
@@ -62,8 +64,16 @@ function StripeButton({
       style={buttonStyle}
     >
       <Icon size={16} uniProps={active ? activeIcon : mutedIcon} />
-    </Pressable>
+    </PressHighlight>
   );
+}
+
+// Workspaces, History and Schedules are one JetBrains tool-window group: one shows at a time.
+// Opening History or Schedules hides the Workspaces panel; leaving them brings it back.
+let reopenWorkspacesOnLeave = false;
+
+function isStripePage(pathname: string): boolean {
+  return pathname.includes("/sessions") || pathname.includes("/schedules");
 }
 
 /** Left edge: the app's navigation tool windows. */
@@ -71,8 +81,39 @@ export function SosLeftStripe() {
   const pathname = usePathname();
   const isWorkspacesOpen = usePanelStore((state) => state.desktop.agentListOpen);
   const toggleWorkspaces = usePanelStore((state) => state.toggleDesktopAgentList);
-  const openHistory = useCallback(() => router.push(buildSessionsRoute()), []);
-  const openSchedules = useCallback(() => router.push(buildSchedulesRoute()), []);
+  const openWorkspacesPanel = usePanelStore((state) => state.openDesktopAgentList);
+  const closeWorkspacesPanel = usePanelStore((state) => state.closeDesktopAgentList);
+  const onStripePage = isStripePage(pathname);
+  // Settings draws its own navigation in place of the Workspaces panel.
+  const isSettings = pathname.includes("/settings");
+
+  useEffect(() => {
+    if (onStripePage || !reopenWorkspacesOnLeave) return;
+    reopenWorkspacesOnLeave = false;
+    openWorkspacesPanel();
+  }, [onStripePage, openWorkspacesPanel]);
+
+  const openStripePage = useCallback(
+    (route: Parameters<typeof router.push>[0]) => {
+      if (isWorkspacesOpen && !onStripePage) {
+        reopenWorkspacesOnLeave = true;
+        closeWorkspacesPanel();
+      }
+      router.push(route);
+    },
+    [closeWorkspacesPanel, isWorkspacesOpen, onStripePage],
+  );
+  const pressWorkspaces = useCallback(() => {
+    if (!onStripePage && !isSettings) {
+      toggleWorkspaces();
+      return;
+    }
+    reopenWorkspacesOnLeave = false;
+    openWorkspacesPanel();
+    navigateToLastWorkspace();
+  }, [isSettings, onStripePage, openWorkspacesPanel, toggleWorkspaces]);
+  const openHistory = useCallback(() => openStripePage(buildSessionsRoute()), [openStripePage]);
+  const openSchedules = useCallback(() => openStripePage(buildSchedulesRoute()), [openStripePage]);
   const { serverId } = useSosActiveWorkspace();
   const openPlugins = useCallback(() => {
     if (serverId) router.push(buildSettingsHostSectionRoute(serverId, "plugins"));
@@ -83,9 +124,9 @@ export function SosLeftStripe() {
       <StripeButton
         icon={ThemedLayers}
         label="Workspaces"
-        active={isWorkspacesOpen}
+        active={isWorkspacesOpen && !isSettings}
         panel="workspaces"
-        onPress={toggleWorkspaces}
+        onPress={pressWorkspaces}
       />
       <View style={styles.divider} />
       <StripeButton

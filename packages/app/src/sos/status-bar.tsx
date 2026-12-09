@@ -2,7 +2,6 @@ import { ChevronRight, GitBranch, Server } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
-import { ProjectIconView } from "@/components/project-icon-view";
 import { useProviderIcon } from "@/components/provider-icons";
 import { useAggregatedAgents } from "@/hooks/use-aggregated-agents";
 import { usedPercent } from "@/usage/model";
@@ -10,14 +9,9 @@ import { useHostUsage } from "@/usage/queries";
 import { useHostRuntimeIsConnected } from "@/runtime/host-runtime";
 import type { Theme } from "@/styles/theme";
 import { resolveAppVersion } from "@/utils/app-version";
-import { projectIconPlaceholderLabelFromDisplayName } from "@/utils/project-display-name";
 import { SOS_STATUS_BAR_HEIGHT } from "./metrics";
-import {
-  useSosActiveWorkspace,
-  useSosCheckout,
-  useSosFocusedAgentId,
-  useSosProjects,
-} from "./use-shell-data";
+import { SosProjectFolderIcon } from "./project-folder-icon";
+import { useSosActiveWorkspace, useSosCheckout, useSosFocusedAgentId } from "./use-shell-data";
 
 const ThemedChevronRight = withUnistyles(ChevronRight);
 const ThemedGitBranch = withUnistyles(GitBranch);
@@ -28,11 +22,7 @@ const extraMutedIcon = (theme: Theme) => ({ color: theme.colors.foregroundExtraM
 const MAX_USAGE_PROVIDERS = 2;
 
 export function SosStatusBar() {
-  const { selection, workspace, serverId, host, workspaceKey } = useSosActiveWorkspace();
-  const { current: project } = useSosProjects(
-    selection?.serverId ?? null,
-    selection?.workspaceId ?? null,
-  );
+  const { workspace, serverId, host, workspaceKey } = useSosActiveWorkspace();
   const isConnected = useHostRuntimeIsConnected(serverId ?? "");
   const { branch } = useSosCheckout(serverId, workspace?.workspaceDirectory ?? null);
   const agent = useSosFocusedAgent(serverId, workspaceKey);
@@ -42,46 +32,12 @@ export function SosStatusBar() {
 
   return (
     <View style={styles.bar}>
-      <View style={styles.crumbs}>
-        {projectName ? (
-          <View style={styles.crumbItem}>
-            {project ? (
-              <ProjectIconView
-                iconDataUri={null}
-                initial={projectIconPlaceholderLabelFromDisplayName(projectName)
-                  .slice(0, 1)
-                  .toUpperCase()}
-                projectViewKey={project.viewKey}
-                size={12}
-                textStyle={styles.crumbBadgeText}
-              />
-            ) : null}
-            <Text style={styles.crumb}>{projectName}</Text>
-          </View>
-        ) : null}
-        {projectName && workspaceName ? (
-          <ThemedChevronRight size={12} uniProps={extraMutedIcon} />
-        ) : null}
-        {workspaceName ? (
-          <View style={styles.crumbItem}>
-            <ThemedGitBranch size={12} uniProps={mutedIcon} />
-            <Text style={[styles.crumb, !agent && styles.crumbCurrent]} numberOfLines={1}>
-              {workspaceName}
-            </Text>
-          </View>
-        ) : null}
-        {workspaceName && agent ? (
-          <>
-            <ThemedChevronRight size={12} uniProps={extraMutedIcon} />
-            <View style={styles.crumbItem}>
-              <AgentCrumbIcon provider={agent.provider} serverId={serverId} uniProps={mutedIcon} />
-              <Text style={[styles.crumb, styles.crumbCurrent]} numberOfLines={1}>
-                {agent.title || "New agent"}
-              </Text>
-            </View>
-          </>
-        ) : null}
-      </View>
+      <Breadcrumbs
+        projectName={projectName}
+        workspaceName={workspaceName}
+        agent={agent}
+        serverId={serverId}
+      />
       <View style={styles.spacer} />
       {agent?.status === "running" ? <WorkingItem startedAt={agent.startedAt} /> : null}
       <UsageItems serverId={serverId} />
@@ -104,6 +60,53 @@ export function SosStatusBar() {
         <View style={styles.item}>
           <Text style={styles.itemText}>{`Paseo ${version}`}</Text>
         </View>
+      ) : null}
+    </View>
+  );
+}
+
+/** Status bar breadcrumb: project folder › workspace › focused agent, as JetBrains' navigation bar. */
+function Breadcrumbs({
+  projectName,
+  workspaceName,
+  agent,
+  serverId,
+}: {
+  projectName: string | null;
+  workspaceName: string | null;
+  agent: ReturnType<typeof useSosFocusedAgent>;
+  serverId: string | null;
+}) {
+  return (
+    <View style={styles.crumbs}>
+      {projectName ? (
+        <View style={styles.crumbItem}>
+          {/* JetBrains' navigation bar starts at the project folder. */}
+          <SosProjectFolderIcon size={12} />
+          <Text style={styles.crumb}>{projectName}</Text>
+        </View>
+      ) : null}
+      {projectName && workspaceName ? (
+        <ThemedChevronRight size={12} uniProps={extraMutedIcon} />
+      ) : null}
+      {workspaceName ? (
+        <View style={styles.crumbItem}>
+          <ThemedGitBranch size={12} uniProps={mutedIcon} />
+          <Text style={[styles.crumb, !agent && styles.crumbCurrent]} numberOfLines={1}>
+            {workspaceName}
+          </Text>
+        </View>
+      ) : null}
+      {workspaceName && agent ? (
+        <>
+          <ThemedChevronRight size={12} uniProps={extraMutedIcon} />
+          <View style={styles.crumbItem}>
+            <AgentCrumbIcon provider={agent.provider} serverId={serverId} uniProps={mutedIcon} />
+            <Text style={[styles.crumb, styles.crumbCurrent]} numberOfLines={1}>
+              {agent.title || "New agent"}
+            </Text>
+          </View>
+        </>
       ) : null}
     </View>
   );
@@ -228,10 +231,6 @@ const styles = StyleSheet.create((theme) => ({
     gap: 5,
     minWidth: 0,
     flexShrink: 1,
-  },
-  crumbBadgeText: {
-    fontSize: 7,
-    fontWeight: "700",
   },
   crumb: {
     color: theme.colors.foregroundMuted,

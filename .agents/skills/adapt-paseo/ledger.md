@@ -37,13 +37,19 @@ Code in `packages/app/src/sos/`. Switched on by `sos/shell-enabled.ts` (Electron
     Notifications, Search, Settings, plus the workspace header actions including upstream's
     Explorer toggle. Drop a widget when upstream's header shows the same thing.
   - Left stripe (`tool-stripes.tsx`, 32px): Workspaces, History, Schedules, Plugins, Help.
-    No right stripe.
+    No right stripe. Workspaces, History and Schedules are one JetBrains tool-window group: one
+    lit at a time. Opening History or Schedules hides the Workspaces panel and leaving brings it
+    back; Workspaces on those pages returns to the last workspace. Not lit in Settings.
   - Notifications bell (`notifications.tsx`): agents needing attention. Drop when upstream ships
     its own attention inbox or notification center.
   - Status bar (`status-bar.tsx`): breadcrumb, working timer, usage meters (`usage/queries`
     `useHostUsage`, one summary window per report), host, version.
     Drop parts upstream shows elsewhere.
   - Islands, tab pills, project glow (`island.tsx`, `tab-styles.ts`, `shell-css.tsx`, `color.ts`).
+  - Project mark (`project-folder-icon.tsx`): Air's grey folder (JetBrains `expui/nodes/folder`)
+    replaces the colored initial tile and uploaded icon in sidebar project rows
+    (`components/sidebar/project-leading-visual.tsx`, `ProjectIcon`) and the status bar
+    breadcrumb. The project's own icon still shows in project settings and the edit sheet.
   - Sidebar rows (`shell-css.tsx`): compact height only. Upstream's hover chevron on the project
     icon and upstream's selected-row color stay; we add no chevron and no selection fill.
 - `shell-css.tsx` keys on upstream test IDs. Check each still exists after a rebase:
@@ -53,10 +59,28 @@ Code in `packages/app/src/sos/`. Switched on by `sos/shell-enabled.ts` (Electron
   `workspace-tabs-row`; also `data-paseo-markdown-tag="code"`.
 - Watch: sidebar, workspace header, tabs row, split container, window chrome, explorer sidebar.
 
+## 11. JetBrains Settings look (Electron desktop only)
+
+`sos/shell-css.tsx` (Settings block): the settings nav is a plain tree (no icons, blue
+selection, group labels as tree parents); the detail pane has a small title, titled separators
+instead of muted section labels, and rows without cards, left-aligned. Every control stays.
+
+- Upstream hooks: Unistyles `_web._classNames` on `styles/settings.ts` (`sos-settings-section`,
+  `-card`, `-row`, `-row-border`), `components/settings/headings/settings-section.tsx`
+  (`sos-settings-header`), `components/page-layout/index.tsx` (`sos-page-content`,
+  `sos-page-title-block`), `screens/settings-screen.tsx` (`sos-settings-nav-item`,
+  `-nav-selected`, `dataSet` `sosSettingsNavGroup` on group labels); test IDs
+  `settings-sidebar`, `settings-detail-pane`. Text styles do not take class names; reach text
+  through its box.
+- Watch: settings styles, `SettingsSection` header, `PageLayout`/`PageHeader` structure,
+  `SidebarGroup`, sidebar item styles.
+- Drop when: never.
+
 ## 3. Air chat look on Paseo's own rows
 
 Your prompts draw as Air's full-width filled card through `sos/shell-css.tsx` (the
-`user-message` rules); tool calls, thinking, the task list and errors are Paseo's own rows. The
+`user-message` rules; a folded long prompt's EdgeFade is recolored to the card, or it draws a
+grey band above "Show more"); tool calls, thinking, the task list and errors are Paseo's own rows. The
 earlier built-in `sos-air` plugin replaced those rows with timeline transformers and dropped
 Rewind, message time, sender, non-image attachments, tool-call groups, open-file, Speak
 messages, the Expand thinking setting and task activity. It was removed on 2026-12-06 (with its

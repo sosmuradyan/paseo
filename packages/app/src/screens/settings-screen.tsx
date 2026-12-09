@@ -1071,11 +1071,18 @@ function HostPicker({
   );
 }
 
+const SOS_NAV_GROUP_LABEL = { sosSettingsNavGroup: "true" };
+
 /** A labelled group of sidebar rows. On compact layouts the rows sit together in one island. */
 function SidebarGroup({ label, children }: { label?: string; children: ReactNode }) {
   return (
     <View style={sidebarStyles.group}>
-      {label ? <Text style={sidebarStyles.groupLabel}>{label}</Text> : null}
+      {label ? (
+        // SOS: sos/shell-css.tsx draws the label as a JetBrains Settings tree parent on desktop.
+        <Text style={sidebarStyles.groupLabel} dataSet={SOS_NAV_GROUP_LABEL}>
+          {label}
+        </Text>
+      ) : null}
       <View style={sidebarStyles.island}>{children}</View>
     </View>
   );
@@ -1935,12 +1942,14 @@ const sidebarStyles = StyleSheet.create((theme) => ({
     paddingHorizontal: { xs: theme.spacing[4], md: theme.spacing[2] },
     borderRadius: { xs: 0, md: theme.borderRadius.lg },
     backgroundColor: { xs: theme.colors.surface1, md: "transparent" },
+    _web: { _classNames: "sos-settings-nav-item" },
   },
   itemHovered: {
     backgroundColor: theme.colors.surfaceSidebarHover,
   },
   itemSelected: {
     backgroundColor: theme.colors.surfaceSidebarHover,
+    _web: { _classNames: "sos-settings-nav-selected" },
   },
   // The workspace rows' pressed fill.
   itemPressed: {

@@ -195,6 +195,8 @@ const styles = StyleSheet.create((theme) => ({
     width: "100%",
     maxWidth: 720,
     alignSelf: "center",
+    // SOS: sos/shell-css.tsx lays Settings out the JetBrains way on desktop.
+    _web: { _classNames: "sos-page-content" },
   },
   contentWide: {
     padding: theme.spacing[4],
@@ -202,9 +204,11 @@ const styles = StyleSheet.create((theme) => ({
     width: "100%",
     maxWidth: PAGE_LAYOUT_WIDE_MAX_WIDTH,
     alignSelf: "center",
+    _web: { _classNames: "sos-page-content" },
   },
   titleBlock: {
     marginBottom: theme.spacing[6],
+    _web: { _classNames: "sos-page-title-block" },
   },
   titleRow: {
     flexDirection: "row",
