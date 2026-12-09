@@ -2,7 +2,7 @@ import path from "node:path";
 import { existsSync } from "node:fs";
 import { app, BrowserWindow, Notification, ipcMain, nativeImage } from "electron";
 import { getDesktopSettingsStore } from "../settings/desktop-settings-electron.js";
-import { playAirSound } from "../sos/air-sounds.js";
+import { airSoundFile, playAirSound } from "../sos/air-sounds.js";
 
 interface NotificationInput {
   title?: unknown;
@@ -79,7 +79,18 @@ export function ensureNotificationCenterRegistration(): void {
   probe.show();
 }
 
+function airSoundCacheDir(): string {
+  return path.join(app.getPath("userData"), "air-sounds");
+}
+
 export function registerNotificationHandlers(): void {
+  // SOS: Air's sound on every turn end and question, separate from the notification.
+  ipcMain.handle("paseo:air-sound:play", async (_event, reason?: unknown) => {
+    const settings = await getDesktopSettingsStore().get();
+    if (!settings.notifications.playSound) return false;
+    return playAirSound(reason, airSoundCacheDir());
+  });
+
   ipcMain.handle("paseo:notification:isSupported", () => {
     return Notification.isSupported();
   });
@@ -98,10 +109,11 @@ export function registerNotificationHandlers(): void {
     const data = toRecord(rawInput?.data);
     const icon = getNotificationIcon();
     const settings = await getDesktopSettingsStore().get();
-    // SOS: JetBrains Air's sound for the reason (finished, error, permission) replaces the default.
+    // SOS: the app plays JetBrains Air's sound for the reason (finished, error, permission) itself,
+    // through paseo:air-sound:play, so the notification stays silent when that sound exists.
     const playedAirSound =
       settings.notifications.playSound &&
-      (await playAirSound(data?.reason, path.join(app.getPath("userData"), "air-sounds")));
+      (await airSoundFile(data?.reason, airSoundCacheDir())) !== null;
     const notification = new Notification({
       title,
       ...(body ? { body } : {}),

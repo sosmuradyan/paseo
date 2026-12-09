@@ -5,7 +5,8 @@ import path from "node:path";
 import { promisify } from "node:util";
 
 /**
- * SOS: JetBrains Air's own sounds for agent notifications (finished, failed, needs input).
+ * SOS: JetBrains Air's own sounds for agent attention (finished, failed, needs input). They play on
+ * every turn end and question, even while the agent is on screen or its notification is off.
  *
  * The WAV files ship inside the Air plugin of an installed JetBrains IDE. They are read from that
  * install at runtime and cached in the app's data folder, never copied into this repo. Without a
@@ -52,20 +53,42 @@ async function soundFile(name: string, cacheDir: string): Promise<string | null>
   return existsSync(file) ? file : null;
 }
 
+/** Air's sound file for this notification reason, or null without a JetBrains IDE with Air. */
+export async function airSoundFile(reason: unknown, cacheDir: string): Promise<string | null> {
+  if (process.platform !== "darwin") return null;
+  const name = airSoundName(reason);
+  if (!name) return null;
+  try {
+    return await soundFile(name, cacheDir);
+  } catch {
+    return null;
+  }
+}
+
+const REPEAT_WINDOW_MS = 1_000;
+const lastPlayedAt = new Map<string, number>();
+
 /**
- * Plays Air's sound for this notification reason. Returns true when it started, so the caller
- * can show the notification silently instead of playing the default sound too.
+ * Whether a sound played at nowMs repeats one already playing. Several windows or hosts can
+ * report the same turn end; the user hears it once.
+ */
+export function isRepeatPlay(name: string, nowMs: number, played = lastPlayedAt): boolean {
+  const last = played.get(name);
+  if (last !== undefined && nowMs - last < REPEAT_WINDOW_MS) return true;
+  played.set(name, nowMs);
+  return false;
+}
+
+/**
+ * Plays Air's sound for this reason (finished, error, permission). The app calls it on every
+ * turn end and question, whether or not a notification is shown, so notifications for these
+ * reasons stay silent. Returns true when it started.
  */
 export async function playAirSound(reason: unknown, cacheDir: string): Promise<boolean> {
-  if (process.platform !== "darwin") return false;
+  const file = await airSoundFile(reason, cacheDir);
   const name = airSoundName(reason);
-  if (!name) return false;
-  try {
-    const file = await soundFile(name, cacheDir);
-    if (!file) return false;
-    execFile("afplay", [file], () => {});
-    return true;
-  } catch {
-    return false;
-  }
+  if (!file || !name) return false;
+  if (isRepeatPlay(name, Date.now())) return true;
+  execFile("afplay", [file], () => {});
+  return true;
 }

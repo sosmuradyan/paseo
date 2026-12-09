@@ -99,6 +99,8 @@ contextBridge.exposeInMainWorld("paseoDesktop", {
     isSupported: () => ipcRenderer.invoke("paseo:notification:isSupported"),
     sendNotification: (payload: { title: string; body?: string; data?: Record<string, unknown> }) =>
       ipcRenderer.invoke("paseo:notification:send", payload),
+    // SOS: JetBrains Air's sound for a turn end or question, with or without a notification.
+    playAirSound: (reason: string) => ipcRenderer.invoke("paseo:air-sound:play", reason),
   },
   opener: {
     openUrl: (url: string) => ipcRenderer.invoke("paseo:opener:openUrl", url),

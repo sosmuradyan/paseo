@@ -37,6 +37,7 @@ import {
   useSessionStore,
 } from "@/stores/session-store";
 import { sendOsNotification } from "@/utils/os-notifications";
+import { playAirAttentionSound } from "@/sos/air-attention-sound";
 import { getIsAppVisible } from "@/utils/app-visibility";
 import {
   getInitKey,
@@ -414,6 +415,8 @@ function SessionProviderInternal({ children, serverId, client }: SessionProvider
     const unsubAgentAttention = onFeed("agent_attention_required", (message) => {
       if (message.type !== "agent_attention_required") return;
       const notification = message.payload;
+      // SOS: Air's sound on every turn end and question, even when no notification is shown.
+      playAirAttentionSound(notification.reason);
       if (notification.shouldNotify) {
         notifyAgentAttention(notification);
       }

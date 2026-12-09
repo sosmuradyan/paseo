@@ -60,6 +60,8 @@ export interface DesktopNotificationBridge {
   sendNotification?: (
     payload: string | { title: string; body?: string; data?: Record<string, unknown> },
   ) => Promise<boolean>;
+  /** SOS: JetBrains Air's sound for an agent's turn end or question. */
+  playAirSound?: (reason: string) => Promise<boolean>;
 }
 
 export interface DesktopOpenerBridge {
