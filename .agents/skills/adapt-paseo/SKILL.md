@@ -32,13 +32,18 @@ hooks, and when to drop it. Read it first; it is the source of truth for what "o
 ## 1. Is there anything new?
 
 1. `git fetch upstream --tags` and `git fetch origin`.
-2. Target = the version the official app runs:
-   `defaults read /Applications/Paseo.app/Contents/Info.plist CFBundleShortVersionString` → `v<that>`.
-   Paseo Sos has no daemon of its own; it talks to the official app's daemon on 6767, so it
-   tracks that version. Stable tags only (`vX.Y.Z`) unless Sos asks for a beta.
+2. Target = the newest stable upstream tag:
+   `git tag -l 'v*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -1`.
+   Stable tags only (`vX.Y.Z`) unless Sos asks for a beta. Never merge `upstream/main`.
 3. Base = `Base tag` in the ledger. If target is not newer than base, report
-   "Paseo Sos is current at <base>" (and the newest upstream tag, if the official app is behind
-   it) and stop. Most daily runs end here.
+   "Paseo Sos is current at <base>" and stop. Most daily runs end here.
+4. Note the official app's version:
+   `defaults read /Applications/Paseo.app/Contents/Info.plist CFBundleShortVersionString`.
+   Paseo Sos has no daemon of its own; it talks to the official app's daemon on 6767. It does not
+   wait for that daemon: Paseo keeps the app/daemon protocol compatible across versions
+   (`docs/protocol-compatibility.md`), so a newer Paseo Sos works against an older daemon, and only
+   features that need a newer daemon capability ask to update the host. When the official app is
+   older than the target, say so in the report so Sos updates it. Never update it yourself.
 
 ## 2. Preflight
 
@@ -89,7 +94,8 @@ it goes in the report.
    `screencapture -x`): toolbar and its status counters, left stripe, status bar, tabs, sidebar
    status marks, a chat with tool calls, the bell menu. Check the features: hover one of your
    messages (time, Rewind, Copy), sidebar footer (Usage, Hosts), workspace menu in the toolbar,
-   composer controls, and every new UI item from step 3.5.
+   composer controls, and every new UI item from step 3.5. When the official app is older than the
+   target, an "update the host" message on a new feature is expected, not a failure; list it.
 
 If any step fails and you cannot fix it: leave `sos` and the installed app as they were, push the
 `adapt-<target>` branch to `origin` so the work is kept, and report what failed.
@@ -103,7 +109,8 @@ If any step fails and you cannot fix it: leave `sos` and the installed app as th
    worktrees merged into `sos`, `git worktree prune`. Ask before deleting anything not merged.
 4. Report, at most 15 plain lines (a scheduled run leaves it in its Paseo agent): target tag, what upstream
    shipped that Sos will see, the Keep/Adapt/Drop table, new UI restyled, build and install
-   result, open questions.
+   result, the official app's version (and "update Paseo.app" if it is older than the target),
+   open questions.
 
 ## Daily run
 
