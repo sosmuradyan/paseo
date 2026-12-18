@@ -37,13 +37,9 @@ hooks, and when to drop it. Read it first; it is the source of truth for what "o
    Stable tags only (`vX.Y.Z`) unless Sos asks for a beta. Never merge `upstream/main`.
 3. Base = `Base tag` in the ledger. If target is not newer than base, report
    "Paseo Sos is current at <base>" and stop. Most daily runs end here.
-4. Note the official app's version:
-   `defaults read /Applications/Paseo.app/Contents/Info.plist CFBundleShortVersionString`.
-   Paseo Sos has no daemon of its own; it talks to the official app's daemon on 6767. It does not
-   wait for that daemon: Paseo keeps the app/daemon protocol compatible across versions
-   (`docs/protocol-compatibility.md`), so a newer Paseo Sos works against an older daemon, and only
-   features that need a newer daemon capability ask to update the host. When the official app is
-   older than the target, say so in the report so Sos updates it. Never update it yourself.
+4. Paseo Sos is the only Paseo on this Mac and runs its own daemon on 6767. A new version replaces
+   that daemon when the app opens, which stops every running agent, this one included. That is why
+   the install is the last step (section 7), after everything is pushed.
 
 ## 2. Preflight
 
@@ -63,7 +59,7 @@ hooks, and when to drop it. Read it first; it is the source of truth for what "o
    stops matching silently; find the new ID and update the selector.
 5. List the UI upstream added on the surfaces the shell restyles (sidebar, workspace header,
    tabs, chat rows, composer, toolbar, status bar, settings): new buttons, menu items, rows,
-   states. Each one must show and work in the fork after step 5.
+   states. Each one must show and work in the fork after section 5.
 
 Then decide per ledger entry: **Keep** (untouched upstream), **Adapt** (port ours onto their new
 code), **Drop** (upstream does the same job), or **Ask** (partial overlap). Write the table down;
@@ -80,22 +76,18 @@ it goes in the report.
 4. Apply the Drop and Adapt decisions, then restyle the new UI from step 3.5, each as its own
    `sos:` commit.
 
-## 5. Check, build, install
+## 5. Check and build
 
 1. `npm run typecheck` and `npm run lint`. If typecheck fails across packages, run
    `npm run build:client` or `npm run build:server` first (see `CLAUDE.md`).
 2. Run only the test files for what you touched: `npx vitest run <file> --bail=1`. Never the full
    suite.
 3. `npm run build:desktop` (several minutes). The build is the gate.
-4. Install: `osascript -e 'tell application id "sh.paseo.desktop.sos" to quit'`, then
-   `rm -rf "/Applications/Paseo Sos.app" && ditto packages/desktop/release/mac-arm64/Paseo.app "/Applications/Paseo Sos.app" && open "/Applications/Paseo Sos.app"`.
-   Never touch `/Applications/Paseo.app` or restart the daemon on 6767.
-5. Look at the installed app (cua-driver `list_windows` + `get_window_state` on "Paseo Sos", or
-   `screencapture -x`): toolbar and its status counters, left stripe, status bar, tabs, sidebar
-   status marks, a chat with tool calls, the bell menu. Check the features: hover one of your
-   messages (time, Rewind, Copy), sidebar footer (Usage, Hosts), workspace menu in the toolbar,
-   composer controls, and every new UI item from step 3.5. When the official app is older than the
-   target, an "update the host" message on a new feature is expected, not a failure; list it.
+4. Try the new daemon beside the live one, in a throwaway home: `config.json` with
+   `{"version":1,"daemon":{"listen":"127.0.0.1:16767","relay":{"enabled":false}}}`, then the build's
+   `Contents/Resources/bin/paseo daemon start --home <tmp>`, `daemon status --home <tmp> --json`
+   (version, providers, no errors in `<tmp>/daemon.log`), `daemon stop --home <tmp>`. Never point it
+   at `~/.paseo`, and unset the `PASEO_*` variables first.
 
 If any step fails and you cannot fix it: leave `sos` and the installed app as they were, push the
 `adapt-<target>` branch to `origin` so the work is kept, and report what failed.
@@ -107,10 +99,23 @@ If any step fails and you cannot fix it: leave `sos` and the installed app as th
 2. Commit the ledger, then `git switch sos && git merge --ff-only adapt-<target> && git push origin sos`.
 3. Delete `adapt-<target>` locally (and on `origin` if you pushed it), remove other branches and
    worktrees merged into `sos`, `git worktree prune`. Ask before deleting anything not merged.
-4. Report, at most 15 plain lines (a scheduled run leaves it in its Paseo agent): target tag, what upstream
-   shipped that Sos will see, the Keep/Adapt/Drop table, new UI restyled, build and install
-   result, the official app's version (and "update Paseo.app" if it is older than the target),
-   open questions.
+
+## 7. Install, then look
+
+1. Run `.agents/skills/adapt-paseo/install.sh`. It returns at once and works in the background: for
+   a new version it waits until no other agent is running (up to 2 hours), then installs and
+   reopens the app and checks the daemon. The result is the last line of
+   `/tmp/paseo-sos-install.log`; the previous app stays in `/tmp/paseo-sos-previous`.
+2. New version: write the report now, because the daemon restart ends this agent. At most 15 plain
+   lines: target tag, what upstream shipped that Sos will see, the Keep/Adapt/Drop table, new UI
+   restyled, build result, open questions, and that the install is running and ends this chat.
+3. Same version (a fork-only change): the daemon stays up. Wait for `RESULT ok`, then do step 4.
+4. The look, at once for the same version, or when Sos writes again after a new version (cua-driver
+   `list_windows` + `get_window_state` on "Paseo Sos", or `screencapture -x`): toolbar and its status
+   counters, left stripe, status bar, tabs, sidebar status marks, a chat with tool calls, the bell
+   menu. Check the features: hover one of your messages (time, Rewind, Copy), sidebar footer (Usage,
+   Hosts), workspace menu in the toolbar, composer controls, and every new UI item from step 3.5.
+   Fix what is off as its own `sos:` commit, rebuild and run the install script again.
 
 ## Daily run
 
