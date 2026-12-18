@@ -1,4 +1,4 @@
-import { Bell } from "lucide-react-native";
+import Bell from "lucide-react-native/icons/bell";
 import { useCallback, useMemo } from "react";
 import { View } from "react-native";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";

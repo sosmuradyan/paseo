@@ -1,25 +1,25 @@
 import { router, usePathname } from "expo-router";
-import { Blocks, CalendarClock, History, Layers } from "lucide-react-native";
+import Archive from "lucide-react-native/icons/archive";
+import Blocks from "lucide-react-native/icons/blocks";
+import CalendarClock from "lucide-react-native/icons/calendar-clock";
+import Layers from "lucide-react-native/icons/layers";
 import { useCallback, useEffect, useMemo } from "react";
 import { View } from "react-native";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
 import { SidebarHelpMenu } from "@/components/sidebar/sidebar-help-menu";
 import { PressHighlight } from "@/components/ui/press-highlight";
+import { useKeyboardShortcutsStore } from "@/stores/keyboard-shortcuts-store";
 import { navigateToLastWorkspace } from "@/stores/navigation-active-workspace-store";
 import { usePanelStore } from "@/stores/panel-store";
 import type { Theme } from "@/styles/theme";
-import {
-  buildSchedulesRoute,
-  buildSessionsRoute,
-  buildSettingsHostSectionRoute,
-} from "@/utils/host-routes";
+import { buildSchedulesRoute, buildSettingsHostSectionRoute } from "@/utils/host-routes";
 import { SOS_STRIPE_WIDTH } from "./metrics";
 import { useSosActiveWorkspace } from "./use-shell-data";
 
 const mutedIcon = (theme: Theme) => ({ color: theme.colors.foregroundMuted });
 const activeIcon = (theme: Theme) => ({ color: theme.colors.foreground });
 const ThemedLayers = withUnistyles(Layers);
-const ThemedHistory = withUnistyles(History);
+const ThemedArchive = withUnistyles(Archive);
 const ThemedCalendarClock = withUnistyles(CalendarClock);
 const ThemedBlocks = withUnistyles(Blocks);
 type ThemedIcon = typeof ThemedLayers;
@@ -68,12 +68,12 @@ function StripeButton({
   );
 }
 
-// Workspaces, History and Schedules are one JetBrains tool-window group: one shows at a time.
-// Opening History or Schedules hides the Workspaces panel; leaving them brings it back.
+// Workspaces and Schedules are one JetBrains tool-window group: one shows at a time. Opening
+// Schedules hides the Workspaces panel; leaving it brings the panel back.
 let reopenWorkspacesOnLeave = false;
 
 function isStripePage(pathname: string): boolean {
-  return pathname.includes("/sessions") || pathname.includes("/schedules");
+  return pathname.includes("/schedules");
 }
 
 /** Left edge: the app's navigation tool windows. */
@@ -112,7 +112,12 @@ export function SosLeftStripe() {
     openWorkspacesPanel();
     navigateToLastWorkspace();
   }, [isSettings, onStripePage, openWorkspacesPanel, toggleWorkspaces]);
-  const openHistory = useCallback(() => openStripePage(buildSessionsRoute()), [openStripePage]);
+  // Upstream 0.21 replaced the History page with the command center's Archived tab.
+  const setCommandCenterOpen = useKeyboardShortcutsStore((state) => state.setCommandCenterOpen);
+  const openArchived = useCallback(
+    () => setCommandCenterOpen(true, { tab: "archived" }),
+    [setCommandCenterOpen],
+  );
   const openSchedules = useCallback(() => openStripePage(buildSchedulesRoute()), [openStripePage]);
   const { serverId } = useSosActiveWorkspace();
   const openPlugins = useCallback(() => {
@@ -129,12 +134,7 @@ export function SosLeftStripe() {
         onPress={pressWorkspaces}
       />
       <View style={styles.divider} />
-      <StripeButton
-        icon={ThemedHistory}
-        label="History"
-        active={pathname.includes("/sessions")}
-        onPress={openHistory}
-      />
+      <StripeButton icon={ThemedArchive} label="Archived" active={false} onPress={openArchived} />
       <StripeButton
         icon={ThemedCalendarClock}
         label="Schedules"

@@ -16,6 +16,8 @@ import { buildWorkspaceTabPersistenceKey } from "@/workspace-tabs/model";
 export interface SosAgentCounts {
   running: number;
   waiting: number;
+  /** The turn ended, but work the agent started is still going (upstream's "waiting" state). */
+  background: number;
   failed: number;
   /** Finished work you have not opened yet (the sidebar's "attention" state). */
   unread: number;
@@ -25,16 +27,25 @@ export interface SosAgentCounts {
 export function useSosAgentCounts(): SosAgentCounts {
   const { agents } = useAggregatedAgents();
   return useMemo(() => {
-    const counts: SosAgentCounts = { running: 0, waiting: 0, failed: 0, unread: 0 };
+    const counts: SosAgentCounts = {
+      running: 0,
+      waiting: 0,
+      background: 0,
+      failed: 0,
+      unread: 0,
+    };
     for (const agent of agents) {
       const bucket = deriveSidebarStateBucket({
         status: agent.status,
         requiresAttention: Boolean(agent.requiresAttention),
         attentionReason: agent.attentionReason ?? null,
         pendingPermissionCount: agent.pendingPermissionCount ?? 0,
+        backgroundWork: agent.backgroundWork,
+        waitingOn: agent.waitingOn,
       });
       if (bucket === "running") counts.running += 1;
       else if (bucket === "needs_input") counts.waiting += 1;
+      else if (bucket === "waiting") counts.background += 1;
       else if (bucket === "failed") counts.failed += 1;
       else if (bucket === "attention") counts.unread += 1;
     }

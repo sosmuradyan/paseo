@@ -1,5 +1,10 @@
 import { router } from "expo-router";
-import { ChevronDown, GitBranch, GitCompare, Plus, Search, Settings } from "lucide-react-native";
+import ChevronDown from "lucide-react-native/icons/chevron-down";
+import GitBranch from "lucide-react-native/icons/git-branch";
+import GitCompare from "lucide-react-native/icons/git-compare";
+import Plus from "lucide-react-native/icons/plus";
+import Search from "lucide-react-native/icons/search";
+import Settings from "lucide-react-native/icons/settings";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { Text, View } from "react-native";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
@@ -14,7 +19,7 @@ import { openComposerChanges } from "@/workspace-tabs/open-supporting-view";
 import { TitlebarDragRegion } from "@/components/desktop/titlebar-drag-region";
 import { ProjectIconView } from "@/components/project-icon-view";
 import { Combobox, ComboboxItem, type ComboboxProps } from "@/components/ui/combobox";
-import { useKeyboardActionDispatcher } from "@/keyboard/keyboard-action-dispatcher-context";
+import { useActionRegistry } from "@/actions";
 import { navigateToWorkspace } from "@/stores/navigation-active-workspace-store";
 import { useKeyboardShortcutsStore } from "@/stores/keyboard-shortcuts-store";
 import type { Theme } from "@/styles/theme";
@@ -286,10 +291,10 @@ function ChangesWidget({ serverId, workspaceId }: { serverId: string; workspaceI
 }
 
 function NewAgentButton() {
-  const dispatcher = useKeyboardActionDispatcher();
+  const actions = useActionRegistry();
   const handlePress = useCallback(
-    () => dispatcher.dispatch({ id: "workspace.agent.new", scope: "workspace" }),
-    [dispatcher],
+    () => actions.dispatch("paseo/workspace.tab.target.agent"),
+    [actions],
   );
   return (
     <PressHighlight accessibilityLabel="New agent" onPress={handlePress} style={widgetStyle}>
@@ -301,13 +306,20 @@ function NewAgentButton() {
 
 // SOS: Air's Agent Sessions counters: input required, in progress, unread. Each count uses the
 // mark its rows show in the sidebar (`air-status.tsx`); a zero stays, dimmed, as in Air. Failed
-// is Paseo's own state, so it joins only while something has failed.
+// and waiting on background work are Paseo's own states, so they join only while they apply.
 function AgentStatusWidget() {
   const counts = useSosAgentCounts();
   return (
     <View style={styles.statusWidget}>
       <StatusCounter bucket="needs_input" count={counts.waiting} label="waiting for input" />
       <StatusCounter bucket="running" count={counts.running} label="in progress" />
+      {counts.background > 0 ? (
+        <StatusCounter
+          bucket="waiting"
+          count={counts.background}
+          label="waiting for background work"
+        />
+      ) : null}
       <StatusCounter bucket="attention" count={counts.unread} label="unread" />
       {counts.failed > 0 ? (
         <StatusCounter bucket="failed" count={counts.failed} label="failed" />
@@ -321,7 +333,7 @@ function StatusCounter({
   count,
   label,
 }: {
-  bucket: "needs_input" | "running" | "attention" | "failed";
+  bucket: "needs_input" | "running" | "waiting" | "attention" | "failed";
   count: number;
   label: string;
 }) {

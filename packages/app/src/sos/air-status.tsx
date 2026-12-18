@@ -1,8 +1,10 @@
 import { memo, useMemo, type ReactNode } from "react";
 import { View } from "react-native";
-import { CircleAlert, CircleDashed } from "lucide-react-native";
+import CircleAlert from "lucide-react-native/icons/circle-alert";
+import CircleDashed from "lucide-react-native/icons/circle-dashed";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
 import { useProviderIcon } from "@/components/provider-icons";
+import { WaitingRingIcon } from "@/components/status-ring/waiting";
 import { useSessionStore } from "@/stores/session-store";
 import type { Theme } from "@/styles/theme";
 import type { SidebarStateBucket } from "@/utils/sidebar-agent-state";
@@ -14,6 +16,8 @@ import { SosAirSpinner } from "./air-spinner";
 //
 //   running      → Air's open spinner (Paseo: blue ring)
 //   needs_input  → Air's dashed circle, amber (Paseo: filled amber alert)
+//   waiting      → a still grey dashed ring (Paseo: still blue dashed ring): its turn ended, but
+//                  work it started is still going. Amber dashes stay "input required".
 //   failed       → outlined red alert, as on Air mobile (Paseo: kind icon + red dot)
 //   attention    → Air's blue unread dot (Paseo: green dot)
 //   done         → the agent's own logo, muted, as Air shows a read session (Paseo: faint dot)
@@ -26,10 +30,12 @@ const dangerIcon = (theme: Theme) => ({ color: theme.colors.statusDotDanger });
 const mutedIcon = (theme: Theme) => ({ color: theme.colors.foregroundMuted });
 const ThemedCircleDashed = withUnistyles(CircleDashed);
 const ThemedCircleAlert = withUnistyles(CircleAlert);
+const ThemedWaitingRing = withUnistyles(WaitingRingIcon);
 
 export const SOS_AIR_STATUS_LABEL: Record<SidebarStateBucket, string> = {
   running: "In progress",
   needs_input: "Input required",
+  waiting: "Waiting for background work",
   failed: "Failed",
   attention: "Unread",
   done: "Idle",
@@ -53,6 +59,8 @@ export function SosAirStatusGlyph({ bucket }: { bucket: SidebarStateBucket | "lo
       return (
         <ThemedCircleDashed size={SOS_AIR_GLYPH_SIZE} strokeWidth={2.25} uniProps={warningIcon} />
       );
+    case "waiting":
+      return <ThemedWaitingRing size={SOS_AIR_GLYPH_SIZE} uniProps={mutedIcon} />;
     case "failed":
       return <ThemedCircleAlert size={SOS_AIR_GLYPH_SIZE} strokeWidth={2} uniProps={dangerIcon} />;
     case "attention":

@@ -1,18 +1,19 @@
 import { router } from "expo-router";
-import {
-  ChevronDown,
-  FolderPlus,
-  Import,
-  Minus,
-  MoreVertical,
-  Plus,
-  Search,
-  Server,
-} from "lucide-react-native";
+import ChevronDown from "lucide-react-native/icons/chevron-down";
+import ChevronsDownUp from "lucide-react-native/icons/chevrons-down-up";
+import ChevronsUpDown from "lucide-react-native/icons/chevrons-up-down";
+import FolderPlus from "lucide-react-native/icons/folder-plus";
+import Import from "lucide-react-native/icons/import";
+import Minus from "lucide-react-native/icons/minus";
+import MoreVertical from "lucide-react-native/icons/more-vertical";
+import Plus from "lucide-react-native/icons/plus";
+import Search from "lucide-react-native/icons/search";
+import Server from "lucide-react-native/icons/server";
 import { useCallback } from "react";
 import { Text, View } from "react-native";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
 import { SidebarDisplayPreferencesMenu } from "@/components/sidebar/display-preferences/menu";
+import { useOpenNewWorkspace } from "@/components/sidebar/sidebar-nav-rows";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -26,6 +27,7 @@ import { useWorkspace } from "@/stores/session-store-hooks";
 import { PressHighlight } from "@/components/ui/press-highlight";
 import { useActiveWorkspaceSelection } from "@/stores/navigation-active-workspace-store";
 import { usePanelStore } from "@/stores/panel-store";
+import { useSidebarCollapsedSectionsStore } from "@/stores/sidebar-collapsed-sections-store";
 import { type SidebarGroupMode, useSidebarViewStore } from "@/stores/sidebar-view-store";
 import type { Theme } from "@/styles/theme";
 import { buildNewWorkspaceRoute } from "@/utils/host-routes";
@@ -38,6 +40,8 @@ const ThemedFolderPlus = withUnistyles(FolderPlus);
 const ThemedImport = withUnistyles(Import);
 const ThemedServer = withUnistyles(Server);
 const ThemedSearch = withUnistyles(Search);
+const ThemedFold = withUnistyles(ChevronsDownUp);
+const ThemedUnfold = withUnistyles(ChevronsUpDown);
 const fgIcon = (theme: Theme) => ({ color: theme.colors.foreground });
 const mutedIcon = (theme: Theme) => ({ color: theme.colors.foregroundMuted });
 
@@ -45,15 +49,18 @@ const PLUS_ICON = <ThemedPlus size={14} uniProps={mutedIcon} />;
 const FOLDER_PLUS_ICON = <ThemedFolderPlus size={14} uniProps={mutedIcon} />;
 const IMPORT_ICON = <ThemedImport size={14} uniProps={mutedIcon} />;
 const SERVER_ICON = <ThemedServer size={14} uniProps={mutedIcon} />;
+const FOLD_ICON = <ThemedFold size={14} uniProps={mutedIcon} />;
+const UNFOLD_ICON = <ThemedUnfold size={14} uniProps={mutedIcon} />;
 
 const GROUP_MODES: { mode: SidebarGroupMode; label: string }[] = [
   { mode: "project", label: "Group by project" },
   { mode: "status", label: "Group by status" },
+  { mode: "none", label: "No grouping" },
 ];
 
 /**
- * JetBrains tool-window header for the Workspaces sidebar. It replaces upstream's nav rows,
- * section label and footer; every action still calls upstream's own handlers.
+ * JetBrains tool-window header for the Workspaces sidebar. It replaces upstream's top chrome row
+ * and section label; every action still calls upstream's own handlers.
  * Below the title sits Air's action row ("New Session ▾ | Add Folder", filter, search):
  * here "+ Workspace ▾ | Project", display preferences and the command center.
  */
@@ -61,15 +68,19 @@ export function SosWorkspacesHeader({
   onAddProject,
   onImportSession,
   onAddHost,
+  onBeforeNavigate,
 }: {
   onAddProject: () => void;
   onImportSession: () => void;
   onAddHost: () => void;
+  onBeforeNavigate: () => void;
 }) {
   const selection = useActiveWorkspaceSelection();
   const workspace = useWorkspace(selection?.serverId ?? null, selection?.workspaceId ?? null);
   const groupMode = useSidebarViewStore((state) => state.groupMode);
   const setGroupMode = useSidebarViewStore((state) => state.setGroupMode);
+  const listCollapsed = useSidebarCollapsedSectionsStore((state) => state.collapsedWorkspaces);
+  const toggleList = useSidebarCollapsedSectionsStore((state) => state.toggleWorkspacesCollapsed);
   const hideSidebar = usePanelStore((state) => state.toggleDesktopAgentList);
 
   const setCommandCenterOpen = useKeyboardShortcutsStore((state) => state.setCommandCenterOpen);
@@ -77,8 +88,7 @@ export function SosWorkspacesHeader({
     selection?.serverId ?? null,
     "workspaceMultiplicity",
   );
-  // Same rule as upstream's "New workspace" nav row: start from the open project only when the
-  // host can hold another workspace for it.
+  // Names the caret menu's first item; the same rule as upstream's `resolveOpenNewWorkspaceRoute`.
   const canUseProject = Boolean(
     workspace &&
     (supportsWorkspaceMultiplicity || canCreateWorktreeForProjectKind(workspace.projectKind)),
@@ -91,19 +101,8 @@ export function SosWorkspacesHeader({
         : buildNewWorkspaceRoute(),
     );
   }, [selection]);
-  const openNewWorkspace = useCallback(() => {
-    if (!selection || !workspace || !canUseProject) {
-      openNewWorkspaceAnywhere();
-      return;
-    }
-    router.push(
-      buildNewWorkspaceRoute({
-        serverId: selection.serverId,
-        sourceDirectory: workspace.projectRootPath,
-        projectId: workspace.projectId,
-      }),
-    );
-  }, [selection, workspace, canUseProject, openNewWorkspaceAnywhere]);
+  // Upstream's own action, so its routing rules apply as they change.
+  const openNewWorkspace = useOpenNewWorkspace(onBeforeNavigate);
   const openSearch = useCallback(() => setCommandCenterOpen(true), [setCommandCenterOpen]);
 
   return (
@@ -140,6 +139,12 @@ export function SosWorkspacesHeader({
             </DropdownMenuItem>
             <DropdownMenuItem leading={SERVER_ICON} onSelect={onAddHost}>
               Add host
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              leading={listCollapsed ? UNFOLD_ICON : FOLD_ICON}
+              onSelect={toggleList}
+            >
+              {listCollapsed ? "Expand list" : "Collapse list"}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

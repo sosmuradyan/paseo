@@ -49,6 +49,7 @@ mac:
     CFBundleDisplayName: Paseo Sos
   hardenedRuntime: true
   notarize: true
+  sign: ./scripts/mac-sign.js
   entitlements: build/entitlements.mac.plist
   entitlementsInherit: build/entitlements.mac.inherit.plist
   extraResources:

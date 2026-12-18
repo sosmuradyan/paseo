@@ -25,12 +25,13 @@ export function SosIsland({
 }) {
   const enabled = useSosShellEnabled();
   if (!enabled) {
-    return <>{children}</>;
+    return children;
   }
   return (
     <View
+      pointerEvents="box-none"
       style={[
-        styles.slot,
+        visible ? styles.slot : styles.overlaySlot,
         !bare && visible && styles.island,
         grow && styles.grow,
         visible && trailingGap && styles.trailingGap,
@@ -51,6 +52,10 @@ const styles = StyleSheet.create((theme) => ({
   slot: {
     flexDirection: "row",
     minHeight: 0,
+  },
+  // Not docked: upstream's region slot covers the window, and its overlay panel fills this.
+  overlaySlot: {
+    flex: 1,
   },
   island: {
     borderRadius: SOS_ISLAND_RADIUS,
@@ -76,8 +81,10 @@ const paneStyles = StyleSheet.create((theme) => ({
     overflow: "hidden",
     backgroundColor: theme.colors.surface0,
   },
-  // The 1px resize handle before it supplies the rest of the gap.
+  // Explorer: the gap comes out of its own dock width.
   trailingIsland: {
-    marginLeft: SOS_ISLAND_GAP - 1,
+    marginLeft: SOS_ISLAND_GAP,
+    borderRadius: SOS_ISLAND_RADIUS,
+    overflow: "hidden",
   },
 }));

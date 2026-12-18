@@ -1,4 +1,6 @@
-import { ChevronRight, GitBranch, Server } from "lucide-react-native";
+import ChevronRight from "lucide-react-native/icons/chevron-right";
+import GitBranch from "lucide-react-native/icons/git-branch";
+import Server from "lucide-react-native/icons/server";
 import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
