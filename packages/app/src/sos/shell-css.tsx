@@ -59,6 +59,8 @@ ${PROJECT_ROW} > div > div:last-child > div[dir="auto"] {
   color: var(--sos-foreground) !important;
   font-weight: 500 !important;
 }
+/* Upstream ends every group with 14px, folded or not; folded projects sit at tree pitch here. */
+${PROJECT_GROUP} { padding-bottom: 0 !important; }
 ${PROJECT_GROUP}${HAS_CHILD_ROWS} { padding-bottom: 6px !important; }
 
 [data-sos-shell] [data-testid^="sidebar-project-show-more-"],
