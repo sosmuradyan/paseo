@@ -1,10 +1,14 @@
 npmRebuild: false
-# SOS: a separate app beside the official Paseo: its own bundle id and display name, and no
-# paseo:// handler, so links stay with the official app. productName stays "Paseo" because
-# the after-pack scripts locate Paseo.app; the install script copies it as "Paseo Sos.app".
+# SOS: its own bundle id and display name, so settings and macOS permissions belong to the fork.
+# productName stays "Paseo" because the after-pack scripts locate Paseo.app; the install script
+# copies it as "Paseo Sos.app".
 appId: sh.paseo.desktop.sos
 productName: Paseo
 executableName: Paseo
+protocols:
+  - name: Paseo agent link
+    schemes:
+      - paseo
 afterPack: ./scripts/after-pack.js
 afterSign: ./scripts/after-sign.js
 directories:

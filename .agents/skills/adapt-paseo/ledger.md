@@ -16,15 +16,18 @@ and the Air composer added (5).
 Every Sos change, the upstream files it hooks, and when to drop it. Update this file in the same
 commit as the change. "Drop when" names the upstream feature that would replace ours.
 
-## 1. Separate "Paseo Sos" desktop app
+## 1. Standalone "Paseo Sos" desktop app
 
-Runs beside the official Paseo, never updates itself, leaves the daemon to the official app.
+The only Paseo on Sos's Mac (since 2026-12-18). Runs its own bundled daemon on 6767, as upstream's
+app does, with the data in `~/.paseo`. Never updates itself: an official update would overwrite it.
 
-- Files: `packages/desktop/electron-builder.yml` (appId `sh.paseo.desktop.sos`, display name,
-  no `paseo://` handler), `packages/desktop/src/main.ts` (`APP_NAME` "Paseo Sos" → own userData),
-  `packages/desktop/src/settings/desktop-settings.ts` (`manageBuiltInDaemon: false`),
+- Files: `packages/desktop/electron-builder.yml` (appId `sh.paseo.desktop.sos`, display name), `packages/desktop/src/main.ts` (`APP_NAME` "Paseo Sos" → own userData),
   `packages/desktop/src/features/auto-updater.ts` (`isPackaged: () => false`).
-- Watch: electron-builder config, after-pack scripts, desktop settings schema, auto-updater.
+- Saved settings matter here: `daemon.manageBuiltInDaemon` and `daemon.keepRunningAfterQuit` are both
+  true in `~/Library/Application Support/Paseo Sos/desktop-settings.json`, so quitting the app to
+  reinstall it does not stop agents. A version change does: the app replaces the daemon on launch.
+- Watch: electron-builder config, after-pack scripts, desktop settings schema, auto-updater,
+  `daemon/daemon-manager.ts` (`shouldRestartForVersion`), `daemon/quit-lifecycle.ts`.
 - Drop when: never. This is what makes the fork a separate app.
 
 ## 2. WebStorm Islands shell (Electron desktop only)

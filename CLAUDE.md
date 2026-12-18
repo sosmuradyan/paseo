@@ -42,8 +42,13 @@ delivery. Do not stop at a local commit and do not ask "push?" or "rebuild?":
    Docs, rules and skills need no rebuild.
 4. Delete merged branches and worktrees.
 
-Still ask first for a force push of `sos`, and never touch `/Applications/Paseo.app` or restart the
-daemon on port 6767.
+Still ask first for a force push of `sos`.
+
+Paseo Sos is the only Paseo on this Mac (Sos's decision, 2026-12-18): it runs its own daemon on port
+6767 with the data in `~/.paseo`. Never install, open or depend on the official `Paseo.app`.
+Installing a build with a new version restarts that daemon and stops every running agent, including
+the one doing the install. So commit, merge and push first, and install last with
+`.agents/skills/adapt-paseo/install.sh`, which waits until no other agent is running.
 
 ## Repository map
 
