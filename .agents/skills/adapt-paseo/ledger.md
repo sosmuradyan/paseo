@@ -1,6 +1,13 @@
 # Sos changes on top of upstream Paseo
 
-Base tag: `v0.19.2`
+Base tag: `v0.21.6`
+
+v0.21.6 sync (2026-12-18): merged. Kept 1, 4, 6, 7, 10, 11. Adapted 2 (shell frame in upstream's
+`shell-layout` solver, Explorer dock island, History → Archived), 3, 5, 8 (new "waiting" state) and 9
+(upstream's `useOpenNewWorkspace`, list fold). Dropped `sos/plugin-nav-rows.tsx`: upstream's own nav
+rows now hold plugin items only. v0.19.2 sits on a release side branch, so files the fork never
+touched also conflict: take the target's version of those whole, then port only the files in
+`git diff --name-only <base> sos`.
 
 v0.19.2 sync (2026-12-06): ported as one diff instead of a rebase (every hooked file had been
 rewritten upstream). Kept 1 and 2. Same day: the `paseo-sos` plugin folded into the fork (3, 4)
@@ -24,11 +31,16 @@ Runs beside the official Paseo, never updates itself, leaves the daemon to the o
 
 Code in `packages/app/src/sos/`. Switched on by `sos/shell-enabled.ts` (Electron, not compact).
 
-- Upstream hooks: `app/_layout.tsx` (SosShell, SosIsland), `components/left-sidebar.tsx`
-  (SosWorkspacesHeader replaces the built-in nav rows, which live in the stripe and toolbar;
-  plugin nav rows stay via `sos/plugin-nav-rows.tsx`; upstream's footer with Usage, Hosts,
-  plugin footer rows, Help and Settings stays), `components/split-container.tsx` (the
-  workspace column is one island; since v0.19 the Explorer is an ordinary pane inside it), `screens/workspace/workspace-screen.tsx`
+- Upstream hooks: `app/_layout.tsx` (SosShell, SosIsland, `sosFrame` in the shell intent),
+  `shell-layout/types.ts` and `shell-layout/solver.ts` (`sosFrame`: the solver hands out exact
+  widths, so it must subtract the stripe, gaps, toolbar and status bar in `SOS_SHELL_FRAME`, or tab
+  rails come out too wide), `components/left-sidebar.tsx` (SosWorkspacesHeader replaces
+  `SidebarTopChrome`, whose Search and New workspace it carries; upstream's plugin nav rows and
+  footer stay), `components/sidebar/workspaces-section-header.tsx` (the section header shows below
+  Pinned or while folded; its fold is also in our ⋮ menu), `components/split-container.tsx` (the
+  workspace column is one island), `screens/workspace/explorer-sidebar.tsx` and
+  `explorer-sidebar/frame.tsx` (the Explorer dock is its own island; the gap comes out of its
+  width), `screens/workspace/workspace-screen.tsx`
   (SosWorkspaceHeader portals header actions into the toolbar's right slot and the workspace menu,
   `WorkspaceHeaderMenuDesktop`, into its left slot),
   `screens/workspace/workspace-desktop-tabs-row.tsx` (tab pill styles).
@@ -36,10 +48,11 @@ Code in `packages/app/src/sos/`. Switched on by `sos/shell-enabled.ts` (Electron
   - Toolbar (`toolbar.tsx`): project and branch widgets, agent run counts, New agent,
     Notifications, Search, Settings, plus the workspace header actions including upstream's
     Explorer toggle. Drop a widget when upstream's header shows the same thing.
-  - Left stripe (`tool-stripes.tsx`, 32px): Workspaces, History, Schedules, Plugins, Help.
-    No right stripe. Workspaces, History and Schedules are one JetBrains tool-window group: one
-    lit at a time. Opening History or Schedules hides the Workspaces panel and leaving brings it
-    back; Workspaces on those pages returns to the last workspace. Not lit in Settings.
+  - Left stripe (`tool-stripes.tsx`, 32px): Workspaces, Archived, Schedules, Plugins, Help.
+    No right stripe. Archived opens the command center's Archived tab (upstream 0.21 removed the
+    History page). Workspaces and Schedules are one JetBrains tool-window group: one lit at a time.
+    Opening Schedules hides the Workspaces panel and leaving brings it back; Workspaces on that
+    page returns to the last workspace. Not lit in Settings.
   - Notifications bell (`notifications.tsx`): agents needing attention. Drop when upstream ships
     its own attention inbox or notification center.
   - Status bar (`status-bar.tsx`): breadcrumb, working timer, usage meters (`usage/queries`
@@ -57,7 +70,9 @@ Code in `packages/app/src/sos/`. Switched on by `sos/shell-enabled.ts` (Electron
   `sidebar-project-show-more-*`, `sidebar-project-workspace-list-scroll`, `sidebar-workspace-row-*`,
   `user-message`, `workspace-open-in-editor-caret`, `workspace-open-in-editor-primary`,
   `workspace-tabs-row`; also `data-paseo-markdown-tag="code"`.
-- Watch: sidebar, workspace header, tabs row, split container, window chrome, explorer sidebar.
+- Watch: sidebar, workspace header, tabs row, split container, window chrome, explorer sidebar,
+  `shell-layout` (solver inputs, who reads `center.chrome.width`),
+  `sidebarGroupStyles.block` (its bottom padding is overridden in `shell-css.tsx`).
 
 ## 11. JetBrains Settings look (Electron desktop only)
 
@@ -66,7 +81,7 @@ selection, group labels as tree parents); the detail pane has a small title, tit
 instead of muted section labels, and rows without cards, left-aligned. Every control stays.
 
 - Upstream hooks: Unistyles `_web._classNames` on `styles/settings.ts` (`sos-settings-section`,
-  `-card`, `-row`, `-row-border`), `components/settings/headings/settings-section.tsx`
+  `-card`, `-row-border`), `components/settings/row-density.tsx` (`sos-settings-row`), `components/settings/headings/settings-section.tsx`
   (`sos-settings-header`), `components/page-layout/index.tsx` (`sos-page-content`,
   `sos-page-title-block`), `screens/settings-screen.tsx` (`sos-settings-nav-item`,
   `-nav-selected`, `dataSet` `sosSettingsNavGroup` on group labels); test IDs
@@ -136,14 +151,14 @@ of an installed JetBrains IDE and cached in userData (never committed). No IDE: 
 ## 8. Air session status marks (Electron desktop only)
 
 `sos/air-status.tsx`, `sos/air-spinner*.ts(x)`. Paseo still decides each workspace's state
-(`deriveAgentStateBucket`: needs_input, failed, running, attention, done); the sidebar row draws
+(`deriveAgentStateBucket`: needs_input, failed, running, waiting, attention, done); the sidebar row draws
 it with Air's marks: open spinner (running), amber dashed circle (input required), red outlined
-alert (failed), blue dot (unread), the agent's logo muted (idle). The toolbar's run counts become
-Air's Agent Sessions counters (input required, in progress, unread; failed while any), each with
+alert (failed), still grey dashed ring (waiting on background work), blue dot (unread), the agent's
+logo muted (idle). The toolbar's run counts become
+Air's Agent Sessions counters (input required, in progress, unread; waiting and failed while any), each with
 a tooltip.
 
-- Upstream hooks: `components/sidebar/sidebar-workspace-row-content.tsx` (`sosShell` branch in
-  the leading visual), `sos/use-shell-data.ts` (`unread`), `sos/toolbar.tsx` (`AgentStatusWidget`).
+- Upstream hooks: `components/sidebar/sidebar-workspace-row-content.tsx` (`RowStatusIndicator`), `sos/use-shell-data.ts` (`unread`), `sos/toolbar.tsx` (`AgentStatusWidget`).
 - Watch: `WorkspaceStatusIndicator`, `SidebarStateBucket` values, `workspaceAgentActivity` in the
   session store, `useProviderIcon`, indicator motion (`docs/running-indicators.md`).
 - Drop when: never. Add a mark when upstream adds a state.
@@ -157,8 +172,8 @@ the host allows it, same rule as upstream's nav row; the caret menu adds "in ano
 (command center). The ⋮ menu keeps Add project, Import session and Add host.
 
 - Upstream hooks: `components/left-sidebar.tsx` (`SosWorkspacesHeader` props).
-- Watch: `SidebarNewWorkspaceRow` in `sidebar-nav-rows.tsx` (copy any new routing rule),
-  `buildNewWorkspaceRoute`, `useHostFeature("workspaceMultiplicity")`, `setCommandCenterOpen`.
+- Watch: `useOpenNewWorkspace` and `resolveOpenNewWorkspaceRoute` in `sidebar-nav-rows.tsx` (the
+  main press calls the hook; the caret menu's wording copies the rule), `buildNewWorkspaceRoute`, `useHostFeature("workspaceMultiplicity")`, `setCommandCenterOpen`.
 - Drop when: never.
 
 ## 10. Whole images in sent messages (Electron desktop only)
