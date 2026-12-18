@@ -5,7 +5,7 @@ import ChevronsUpDown from "lucide-react-native/icons/chevrons-up-down";
 import FolderPlus from "lucide-react-native/icons/folder-plus";
 import Import from "lucide-react-native/icons/import";
 import Minus from "lucide-react-native/icons/minus";
-import MoreVertical from "lucide-react-native/icons/more-vertical";
+import EllipsisVertical from "lucide-react-native/icons/ellipsis-vertical";
 import Plus from "lucide-react-native/icons/plus";
 import Search from "lucide-react-native/icons/search";
 import Server from "lucide-react-native/icons/server";
@@ -34,7 +34,7 @@ import { buildNewWorkspaceRoute } from "@/utils/host-routes";
 
 const ThemedChevronDown = withUnistyles(ChevronDown);
 const ThemedPlus = withUnistyles(Plus);
-const ThemedMore = withUnistyles(MoreVertical);
+const ThemedMore = withUnistyles(EllipsisVertical);
 const ThemedMinus = withUnistyles(Minus);
 const ThemedFolderPlus = withUnistyles(FolderPlus);
 const ThemedImport = withUnistyles(Import);
